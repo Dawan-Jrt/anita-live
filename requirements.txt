@@ -1,0 +1,7 @@
+TikTokLive
+fastapi
+uvicorn[standard]
+edge-tts
+httpx
+# opsional, hanya jika PROVIDER=claude:
+# anthropic
