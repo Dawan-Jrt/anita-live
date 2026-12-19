@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anita AI</title>
+<style>
+  :root{--blue:#3d8bff;--ice:#a8dcff;--pink:#ff4fa3;--violet:#8a5cff;--ink:#000}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--ink);color:#e8f2ff;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  .stage{height:100%;max-width:480px;margin:0 auto;padding:12px 14px 8px;
+    display:flex;flex-direction:column;gap:8px;
+    background:radial-gradient(90% 45% at 50% 38%,rgba(40,90,200,.22),transparent 70%)}
+  .top{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+  .top .tag{border:1px solid rgba(168,220,255,.4);border-radius:20px;padding:3px 10px;color:var(--ice)}
+  .live{display:flex;align-items:center;gap:6px}
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--pink);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.25}}
+  .ask{text-align:center;font-size:14px;color:var(--ice)}
+  .ask b{color:#fff;font-weight:600}
+
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .card{border:1px solid rgba(61,139,255,.45);border-radius:10px;padding:6px 10px;
+    background:rgba(8,16,40,.6);font-size:12.5px;min-height:62px}
+  .card h3{font-size:12px;font-weight:600;color:var(--ice);margin-bottom:2px}
+  .card ol{list-style:none}
+  .card li{display:flex;justify-content:space-between;gap:6px}
+  .card li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card li b{color:var(--pink);font-weight:600}
+  .card .empty{opacity:.5}
+
+  .face{flex:1;min-height:0;display:flex;justify-content:center}
+  .face svg{height:100%;max-width:100%;filter:drop-shadow(0 0 14px rgba(255,79,163,.35))}
+  .blink{animation:blinkk 5s infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes blinkk{0%,93%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+  .iris{animation:glow 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes glow{50%{opacity:.6;transform:scale(1.15)}}
+
+  .name{text-align:center;font-size:34px;font-weight:800;letter-spacing:.08em;line-height:1;
+    background:linear-gradient(90deg,var(--pink),var(--violet),var(--blue));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .status{display:flex;align-items:center;justify-content:center;gap:10px}
+  .chip{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;
+    border:1px solid rgba(168,220,255,.35);border-radius:20px;padding:3px 12px;background:rgba(8,16,40,.7)}
+  .chip i{width:8px;height:8px;border-radius:50%;background:#556}
+  .chip.on i{background:var(--pink);box-shadow:0 0 8px var(--pink)}
+  canvas{width:100%;height:34px;display:block}
+
+  .bubble{border:1px solid rgba(61,139,255,.45);border-radius:10px;padding:8px 12px;
+    background:rgba(8,16,40,.75);min-height:84px}
+  .bubble .who{font-size:12px;color:var(--ice);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bubble .said{font-size:16px;line-height:1.38;margin-top:3px}
+  footer{font-size:10.5px;opacity:.55;text-align:center}
+
+  #gate{position:fixed;inset:0;z-index:9;border:0;cursor:pointer;background:#000;
+    color:var(--ice);font:700 22px system-ui,sans-serif}
+  @media (prefers-reduced-motion:reduce){.blink,.iris,.live i{animation:none}}
+</style>
+</head>
+<body>
+<button id="gate">Ketuk untuk memulai Anita AI</button>
+
+<main class="stage">
+  <div class="top"><span class="tag">Dibuat dengan AI</span><span class="live"><i></i>LIVE</span></div>
+  <p class="ask">Ketik di chat: <b>lahir + tanggal lahir</b> atau tanya apa saja</p>
+
+  <section class="cards">
+    <div class="card"><h3>Antrean</h3><ol id="queue"></ol></div>
+    <div class="card"><h3>Top mahar</h3><ol id="top"></ol></div>
+  </section>
+
+  <section class="face">
+    <svg viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg" aria-label="Karakter Anita AI"><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9eab"/><stop offset="1" stop-color="#6f7380"/></linearGradient>
+</defs>
+<rect x="6" y="6" width="288" height="368" rx="22" fill="url(#bg)"/>
+<path d="M30 6 C22 120 30 250 22 374 M80 6 C74 130 82 250 76 374 M222 6 C216 130 224 250 218 374 M272 6 C266 130 274 250 268 374" stroke="#fff" stroke-opacity=".14" stroke-width="10" fill="none"/>
+<!-- rambut belakang + cepol -->
+<circle cx="196" cy="62" r="26" fill="#1c1316"/>
+<path d="M182 52 C188 40 204 40 212 52" stroke="#3a2a30" stroke-width="2" fill="none"/>
+<ellipse cx="150" cy="140" rx="84" ry="92" fill="#1c1316"/>
+<path d="M70 150 C62 200 74 236 92 250 L100 170 Z M230 150 C238 200 226 236 208 250 L200 170 Z" fill="#1c1316"/>
+<!-- leher dan baju -->
+<rect x="135" y="232" width="30" height="42" rx="8" fill="#eec3a0"/>
+<path d="M30 380 L52 296 Q92 276 128 268 L172 268 Q208 276 248 296 L270 380 Z" fill="#ffffff"/>
+<path d="M54 300 L122 270 M246 300 L178 270 M62 312 L120 284 M238 312 L180 284" stroke="#15151a" stroke-width="5" stroke-linecap="round"/>
+<path d="M128 266 Q150 296 172 266 Z" fill="#eec3a0"/>
+<path d="M126 266 Q150 300 174 266" stroke="#2a2a30" stroke-width="3.5" fill="none"/>
+<text x="150" y="352" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-style="italic" font-weight="900" font-size="27" fill="#fff" stroke="#15151a" stroke-width="1.6" paint-order="stroke">ANITA</text>
+<!-- wajah -->
+<ellipse cx="150" cy="152" rx="62" ry="72" fill="#f4d1b3"/>
+<ellipse cx="88" cy="160" rx="8" ry="14" fill="#f4d1b3"/><ellipse cx="212" cy="160" rx="8" ry="14" fill="#f4d1b3"/>
+<!-- poni belah tengah -->
+<path d="M84 146 Q84 66 150 62 Q216 66 216 146 Q200 102 154 98 L150 92 L146 98 Q100 102 84 146 Z" fill="#1c1316"/>
+<path d="M92 130 Q96 150 90 176 M208 130 Q204 150 210 176" stroke="#1c1316" stroke-width="7" stroke-linecap="round" fill="none"/>
+<!-- jepit bunga -->
+<g transform="translate(214 88)">
+  <circle cx="0" cy="-8" r="6" fill="#f7ecdc"/><circle cx="8" cy="0" r="6" fill="#f7ecdc"/>
+  <circle cx="0" cy="8" r="6" fill="#f7ecdc"/><circle cx="-8" cy="0" r="6" fill="#f7ecdc"/>
+  <circle cx="0" cy="0" r="4" fill="#e6c98a"/>
+  <circle cx="-14" cy="-12" r="2.5" fill="#fff"/><circle cx="14" cy="-12" r="2.5" fill="#fff"/><circle cx="12" cy="13" r="2.5" fill="#fff"/>
+</g>
+<!-- kacamata -->
+<g fill="#d7ecff" fill-opacity=".14" stroke="#15151a" stroke-width="3.2">
+  <rect x="93" y="140" width="52" height="42" rx="18"/><rect x="155" y="140" width="52" height="42" rx="18"/>
+</g>
+<path d="M145 156 Q150 152 155 156" stroke="#15151a" stroke-width="3" fill="none"/>
+<path d="M93 152 L84 148 M207 152 L216 148" stroke="#15151a" stroke-width="3" stroke-linecap="round"/>
+<!-- alis, mata -->
+<path d="M98 134 Q119 126 140 134 M160 134 Q181 126 202 134" stroke="#1c1316" stroke-width="4" stroke-linecap="round" fill="none"/>
+<g class="blink"><ellipse cx="119" cy="161" rx="6" ry="7.5" fill="#2a1a16"/><circle cx="121" cy="158" r="2.2" fill="#fff"/></g>
+<g class="blink"><ellipse cx="181" cy="161" rx="6" ry="7.5" fill="#2a1a16"/><circle cx="183" cy="158" r="2.2" fill="#fff"/></g>
+<path d="M150 168 Q145 186 151 190" stroke="#d6a487" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+<circle cx="108" cy="190" r="10" fill="#ff8fa6" fill-opacity=".3"/><circle cx="192" cy="190" r="10" fill="#ff8fa6" fill-opacity=".3"/>
+<!-- mulut -->
+<path d="M136 205 Q150 217 164 205" stroke="#c75a6e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<ellipse id="mouth" cx="150" cy="206" rx="11" ry="1.4" fill="#7d2a40"/>
+<g id="lower"><ellipse cx="150" cy="211" rx="8" ry="3.2" fill="#e88a9c"/></g>
+</svg>
+  </section>
+
+  <h1 class="name">ANITA AI</h1>
+  <div class="status"><span class="chip" id="chip"><i></i><span id="chipText">Mendengarkan</span></span></div>
+  <canvas id="wave" width="440" height="68"></canvas>
+
+  <section class="bubble">
+    <p class="who" id="who">Anita siap, silakan ketik di chat</p>
+    <p class="said" id="said">Hai kak, sini duduk dulu. Anita baca satu-satu ya.</p>
+  </section>
+  <footer>Konten dibuat AI. Bacaan hanya hiburan, bukan saran medis, hukum, atau keuangan.</footer>
+</main>
+
+<audio id="voice" crossorigin="anonymous"></audio>
+
+<script>
+const $ = id => document.getElementById(id);
+const audio = $("voice"), mouth = $("mouth"), lower = $("lower");
+const cv = $("wave"), g = cv.getContext("2d");
+let ctx, analyser, tbuf, fbuf, typing;
+const q = []; let playing = false;
+
+$("gate").onclick = () => {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = ctx.createMediaElementSource(audio);
+  analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+  tbuf = new Uint8Array(analyser.fftSize); fbuf = new Uint8Array(analyser.frequencyBinCount);
+  src.connect(analyser); analyser.connect(ctx.destination);
+  $("gate").remove(); connect(); loop();
+};
+
+function connect() {
+  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === "state") renderState(m);
+    if (m.type === "reply") { q.push(m); playNext(); }
+  };
+  ws.onclose = () => setTimeout(connect, 2000);
+}
+
+function renderList(el, items, fmt) {
+  el.replaceChildren();
+  if (!items.length) { const li = document.createElement("li"); li.innerHTML = '<span class="empty">kosong</span>'; el.append(li); return; }
+  items.forEach((it, i) => {
+    const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("b");
+    [a.textContent, b.textContent] = fmt(it, i); li.append(a, b); el.append(li);
+  });
+}
+function renderState(s) {
+  renderList($("queue"), s.waiting, (n, i) => [n, i + 1]);
+  renderList($("top"), s.top, it => [it.name, it.coins]);
+}
+
+function typeText(text) {
+  clearInterval(typing);
+  const el = $("said"); el.textContent = ""; let i = 0;
+  typing = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(typing); }, 30);
+}
+
+async function playNext() {
+  if (playing || !q.length) return;
+  playing = true;
+  const m = q.shift();
+  const c = m.comment.length > 40 ? m.comment.slice(0, 40) + "..." : m.comment;
+  $("who").textContent = "@" + m.user + ": " + c;
+  typeText(m.text);
+  const done = () => { playing = false; playNext(); };
+  audio.onended = done; audio.onerror = done;
+  audio.src = m.audio;
+  try { await ctx.resume(); await audio.play(); } catch (e) { done(); }
+}
+
+function loop() {
+  const talking = !audio.paused && !audio.ended;
+  let h = 0;
+  if (talking) {
+    analyser.getByteTimeDomainData(tbuf);
+    let s = 0; for (const v of tbuf) { const d = (v - 128) / 128; s += d * d; }
+    h = Math.min(1, Math.sqrt(s / tbuf.length) * 5) * 14;
+  }
+  mouth.setAttribute("ry", (1.4 + h / 2).toFixed(1));
+  mouth.setAttribute("cy", (206 + h / 2).toFixed(1));
+  lower.setAttribute("transform", "translate(0 " + h.toFixed(1) + ")");
+  $("chip").classList.toggle("on", talking);
+  $("chipText").textContent = talking ? "Berbicara" : "Mendengarkan";
+
+  g.clearRect(0, 0, cv.width, cv.height);
+  const N = 44, w = cv.width / N;
+  if (talking) analyser.getByteFrequencyData(fbuf);
+  for (let i = 0; i < N; i++) {
+    const v = talking ? fbuf[Math.floor(i * 1.4) + 2] / 255 : 0;
+    const bh = Math.max(4, v * cv.height);
+    g.fillStyle = talking ? (i % 2 ? "#3d8bff" : "#ff4fa3") : "rgba(168,220,255,.45)";
+    if (talking) g.fillRect(i * w + 2, (cv.height - bh) / 2, w - 5, bh);
+    else { g.beginPath(); g.arc(i * w + w / 2, cv.height / 2, 2.2, 0, 7); g.fill(); }
+  }
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
