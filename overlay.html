@@ -1,222 +1,936 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Anita AI</title>
+<title>Anita AI Live</title>
 <style>
-  :root{--blue:#3d8bff;--ice:#a8dcff;--pink:#ff4fa3;--violet:#8a5cff;--ink:#000}
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:var(--ink);color:#e8f2ff;
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
-  .stage{height:100%;max-width:480px;margin:0 auto;padding:12px 14px 8px;
-    display:flex;flex-direction:column;gap:8px;
-    background:radial-gradient(90% 45% at 50% 38%,rgba(40,90,200,.22),transparent 70%)}
-  .top{display:flex;justify-content:space-between;align-items:center;font-size:12px}
-  .top .tag{border:1px solid rgba(168,220,255,.4);border-radius:20px;padding:3px 10px;color:var(--ice)}
-  .live{display:flex;align-items:center;gap:6px}
-  .live i{width:7px;height:7px;border-radius:50%;background:var(--pink);animation:pulse 1.6s infinite}
-  @keyframes pulse{50%{opacity:.25}}
-  .ask{text-align:center;font-size:14px;color:var(--ice)}
-  .ask b{color:#fff;font-weight:600}
-
-  .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .card{border:1px solid rgba(61,139,255,.45);border-radius:10px;padding:6px 10px;
-    background:rgba(8,16,40,.6);font-size:12.5px;min-height:62px}
-  .card h3{font-size:12px;font-weight:600;color:var(--ice);margin-bottom:2px}
-  .card ol{list-style:none}
-  .card li{display:flex;justify-content:space-between;gap:6px}
-  .card li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .card li b{color:var(--pink);font-weight:600}
-  .card .empty{opacity:.5}
-
-  .face{flex:1;min-height:0;display:flex;justify-content:center}
-  .face svg{height:100%;max-width:100%;filter:drop-shadow(0 0 14px rgba(255,79,163,.35))}
-  .blink{animation:blinkk 5s infinite;transform-box:fill-box;transform-origin:center}
-  @keyframes blinkk{0%,93%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
-  .iris{animation:glow 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-  @keyframes glow{50%{opacity:.6;transform:scale(1.15)}}
-
-  .name{text-align:center;font-size:34px;font-weight:800;letter-spacing:.08em;line-height:1;
-    background:linear-gradient(90deg,var(--pink),var(--violet),var(--blue));
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .status{display:flex;align-items:center;justify-content:center;gap:10px}
-  .chip{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;
-    border:1px solid rgba(168,220,255,.35);border-radius:20px;padding:3px 12px;background:rgba(8,16,40,.7)}
-  .chip i{width:8px;height:8px;border-radius:50%;background:#556}
-  .chip.on i{background:var(--pink);box-shadow:0 0 8px var(--pink)}
-  canvas{width:100%;height:34px;display:block}
-
-  .bubble{border:1px solid rgba(61,139,255,.45);border-radius:10px;padding:8px 12px;
-    background:rgba(8,16,40,.75);min-height:84px}
-  .bubble .who{font-size:12px;color:var(--ice);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bubble .said{font-size:16px;line-height:1.38;margin-top:3px}
-  footer{font-size:10.5px;opacity:.55;text-align:center}
-
-  #gate{position:fixed;inset:0;z-index:9;border:0;cursor:pointer;background:#000;
-    color:var(--ice);font:700 22px system-ui,sans-serif}
-  @media (prefers-reduced-motion:reduce){.blink,.iris,.live i{animation:none}}
+  html,body{margin:0;height:100%;background:#070b1c;overflow:hidden;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #gate{position:fixed;inset:0;z-index:9;border:0;background:#070b1c;color:#fff;
+    font-size:20px;font-weight:700;padding:24px}
+  #bubble{position:fixed;left:4%;right:4%;bottom:6%;z-index:3;background:rgba(255,255,255,.96);
+    color:#1a1d29;border-radius:16px;padding:10px 14px;box-shadow:0 6px 22px rgba(0,0,0,.55);
+    opacity:0;transform:translateY(12px);transition:opacity .25s,transform .25s;pointer-events:none}
+  #bubble.on{opacity:1;transform:none}
+  #bn{display:block;font-size:13px;font-weight:800;color:#d9467f;margin-bottom:2px}
+  #bt{font-size:17px;line-height:1.35}
+  body.notext #bubble{display:none}
+  #ajak{position:fixed;top:13%;left:50%;transform:translateX(-50%);z-index:3;max-width:92%;
+    padding:8px 18px;border-radius:999px;background:rgba(10,14,30,.72);border:1px solid rgba(255,156,207,.55);
+    color:#fff;font-size:17px;font-weight:700;text-align:center;white-space:nowrap;
+    box-shadow:0 4px 16px rgba(0,0,0,.5);animation:ajakp 2.4s ease-in-out infinite;pointer-events:none}
+  #ajak b{color:#ff9ccf}
+  @keyframes ajakp{0%,100%{opacity:.88}50%{opacity:1}}
+  body.notext #ajak{display:none}
+  #tantang{position:fixed;top:19%;left:50%;transform:translateX(-50%);z-index:3;max-width:92%;
+    padding:7px 16px;border-radius:999px;background:rgba(120,10,40,.78);border:1px solid rgba(255,120,160,.7);
+    color:#fff;font-size:15px;font-weight:700;text-align:center;white-space:nowrap;
+    box-shadow:0 4px 16px rgba(0,0,0,.5);pointer-events:none}
+  #tantang b{color:#ff9ccf}
+  body.notext #tantang{display:none}
+  @media (orientation:portrait){#ajak{white-space:normal;width:92%;border-radius:22px;line-height:1.25;font-size:16px;padding:7px 14px}#tantang{top:22%}}
+  @media (orientation:landscape){
+    #ajak{top:2%;font-size:14px;padding:5px 14px}
+    #tantang{top:calc(2% + 38px);font-size:12.5px;padding:4px 12px}
+    #bubble{left:14%;right:14%;bottom:2%;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.88)}
+    #bn{font-size:11px;margin-bottom:0}
+    #bt{font-size:13px;line-height:1.3}
+  }
 </style>
 </head>
 <body>
-<button id="gate">Ketuk untuk memulai Anita AI</button>
-
-<main class="stage">
-  <div class="top"><span class="tag">Dibuat dengan AI</span><span class="live"><i></i>LIVE</span></div>
-  <p class="ask">Ketik di chat: <b>lahir + tanggal lahir</b> atau tanya apa saja</p>
-
-  <section class="cards">
-    <div class="card"><h3>Antrean</h3><ol id="queue"></ol></div>
-    <div class="card"><h3>Top mahar</h3><ol id="top"></ol></div>
-  </section>
-
-  <section class="face">
-    <svg viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg" aria-label="Karakter Anita AI"><defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9eab"/><stop offset="1" stop-color="#6f7380"/></linearGradient>
-</defs>
-<rect x="6" y="6" width="288" height="368" rx="22" fill="url(#bg)"/>
-<path d="M30 6 C22 120 30 250 22 374 M80 6 C74 130 82 250 76 374 M222 6 C216 130 224 250 218 374 M272 6 C266 130 274 250 268 374" stroke="#fff" stroke-opacity=".14" stroke-width="10" fill="none"/>
-<!-- rambut belakang + cepol -->
-<circle cx="196" cy="62" r="26" fill="#1c1316"/>
-<path d="M182 52 C188 40 204 40 212 52" stroke="#3a2a30" stroke-width="2" fill="none"/>
-<ellipse cx="150" cy="140" rx="84" ry="92" fill="#1c1316"/>
-<path d="M70 150 C62 200 74 236 92 250 L100 170 Z M230 150 C238 200 226 236 208 250 L200 170 Z" fill="#1c1316"/>
-<!-- leher dan baju -->
-<rect x="135" y="232" width="30" height="42" rx="8" fill="#eec3a0"/>
-<path d="M30 380 L52 296 Q92 276 128 268 L172 268 Q208 276 248 296 L270 380 Z" fill="#ffffff"/>
-<path d="M54 300 L122 270 M246 300 L178 270 M62 312 L120 284 M238 312 L180 284" stroke="#15151a" stroke-width="5" stroke-linecap="round"/>
-<path d="M128 266 Q150 296 172 266 Z" fill="#eec3a0"/>
-<path d="M126 266 Q150 300 174 266" stroke="#2a2a30" stroke-width="3.5" fill="none"/>
-<text x="150" y="352" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-style="italic" font-weight="900" font-size="27" fill="#fff" stroke="#15151a" stroke-width="1.6" paint-order="stroke">ANITA</text>
-<!-- wajah -->
-<ellipse cx="150" cy="152" rx="62" ry="72" fill="#f4d1b3"/>
-<ellipse cx="88" cy="160" rx="8" ry="14" fill="#f4d1b3"/><ellipse cx="212" cy="160" rx="8" ry="14" fill="#f4d1b3"/>
-<!-- poni belah tengah -->
-<path d="M84 146 Q84 66 150 62 Q216 66 216 146 Q200 102 154 98 L150 92 L146 98 Q100 102 84 146 Z" fill="#1c1316"/>
-<path d="M92 130 Q96 150 90 176 M208 130 Q204 150 210 176" stroke="#1c1316" stroke-width="7" stroke-linecap="round" fill="none"/>
-<!-- jepit bunga -->
-<g transform="translate(214 88)">
-  <circle cx="0" cy="-8" r="6" fill="#f7ecdc"/><circle cx="8" cy="0" r="6" fill="#f7ecdc"/>
-  <circle cx="0" cy="8" r="6" fill="#f7ecdc"/><circle cx="-8" cy="0" r="6" fill="#f7ecdc"/>
-  <circle cx="0" cy="0" r="4" fill="#e6c98a"/>
-  <circle cx="-14" cy="-12" r="2.5" fill="#fff"/><circle cx="14" cy="-12" r="2.5" fill="#fff"/><circle cx="12" cy="13" r="2.5" fill="#fff"/>
-</g>
-<!-- kacamata -->
-<g fill="#d7ecff" fill-opacity=".14" stroke="#15151a" stroke-width="3.2">
-  <rect x="93" y="140" width="52" height="42" rx="18"/><rect x="155" y="140" width="52" height="42" rx="18"/>
-</g>
-<path d="M145 156 Q150 152 155 156" stroke="#15151a" stroke-width="3" fill="none"/>
-<path d="M93 152 L84 148 M207 152 L216 148" stroke="#15151a" stroke-width="3" stroke-linecap="round"/>
-<!-- alis, mata -->
-<path d="M98 134 Q119 126 140 134 M160 134 Q181 126 202 134" stroke="#1c1316" stroke-width="4" stroke-linecap="round" fill="none"/>
-<g class="blink"><ellipse cx="119" cy="161" rx="6" ry="7.5" fill="#2a1a16"/><circle cx="121" cy="158" r="2.2" fill="#fff"/></g>
-<g class="blink"><ellipse cx="181" cy="161" rx="6" ry="7.5" fill="#2a1a16"/><circle cx="183" cy="158" r="2.2" fill="#fff"/></g>
-<path d="M150 168 Q145 186 151 190" stroke="#d6a487" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-<circle cx="108" cy="190" r="10" fill="#ff8fa6" fill-opacity=".3"/><circle cx="192" cy="190" r="10" fill="#ff8fa6" fill-opacity=".3"/>
-<!-- mulut -->
-<path d="M136 205 Q150 217 164 205" stroke="#c75a6e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-<ellipse id="mouth" cx="150" cy="206" rx="11" ry="1.4" fill="#7d2a40"/>
-<g id="lower"><ellipse cx="150" cy="211" rx="8" ry="3.2" fill="#e88a9c"/></g>
-</svg>
-  </section>
-
-  <h1 class="name">ANITA AI</h1>
-  <div class="status"><span class="chip" id="chip"><i></i><span id="chipText">Mendengarkan</span></span></div>
-  <canvas id="wave" width="440" height="68"></canvas>
-
-  <section class="bubble">
-    <p class="who" id="who">Anita siap, silakan ketik di chat</p>
-    <p class="said" id="said">Hai kak, sini duduk dulu. Anita baca satu-satu ya.</p>
-  </section>
-  <footer>Konten dibuat AI. Bacaan hanya hiburan, bukan saran medis, hukum, atau keuangan.</footer>
-</main>
-
+<canvas id="gl"></canvas>
+<div id="ajak">Ketik <b>melamar</b> untuk melamar kerja bareng Anita Corp</div>
+<div id="tantang">Kirim <b>Mawar</b> = Anita joget! Challenge 0/5</div>
+<div id="bubble"><b id="bn"></b><span id="bt"></span></div>
 <audio id="voice" crossorigin="anonymous"></audio>
+<button id="gate">Ketuk untuk memulai Anita</button>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+(function () {
+"use strict";
 const $ = id => document.getElementById(id);
-const audio = $("voice"), mouth = $("mouth"), lower = $("lower");
-const cv = $("wave"), g = cv.getContext("2d");
-let ctx, analyser, tbuf, fbuf, typing;
-const q = []; let playing = false;
+const P = new URLSearchParams(location.search);
+const DEMO = P.get("demo") === "1";
+const LOW = P.get("q") === "low";
+if (P.get("teks") === "0") document.body.classList.add("notext");
 
-$("gate").onclick = () => {
-  ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const src = ctx.createMediaElementSource(audio);
-  analyser = ctx.createAnalyser(); analyser.fftSize = 512;
-  tbuf = new Uint8Array(analyser.fftSize); fbuf = new Uint8Array(analyser.frequencyBinCount);
-  src.connect(analyser); analyser.connect(ctx.destination);
-  $("gate").remove(); connect(); loop();
+const gate = $("gate"), audio = $("voice"), bub = $("bubble"), bn = $("bn"), bt = $("bt");
+if (!window.THREE) { gate.textContent = "Gagal memuat 3D. Periksa internet HP lalu muat ulang."; return; }
+
+/* ================= util ================= */
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function lerpAngle(a, b, k) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * k;
+}
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function pick(arr, h, shift) { return arr[((h >>> shift) & 0xffff) % arr.length]; }
+function shown(n) { n = String(n || "").replace(/\s+/g, " ").trim().slice(0, 14); return n || "Penonton"; }
+const mat = c => new THREE.MeshLambertMaterial({ color: c });
+function box(w, h, d, m, x, y, z) {
+  const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  o.position.set(x || 0, y || 0, z || 0); return o;
+}
+function limb(w, h, d, m, x, y) {
+  const g = new THREE.Group(); g.position.set(x, y, 0);
+  g.add(box(w, h, d, m, 0, -h / 2, 0)); return g;
+}
+function rr(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+  g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+}
+function newCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+
+/* ================= renderer, kamera ================= */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: false });
+} catch (e) { gate.textContent = "Browser ini tidak mendukung 3D (WebGL)."; return; }
+renderer.setPixelRatio(LOW ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdfe6f1);
+scene.fog = new THREE.Fog(0xdfe6f1, 26, 80);
+const cam = new THREE.PerspectiveCamera(60, 1, 0.1, 160);
+function resize() {
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  cam.aspect = window.innerWidth / window.innerHeight;
+  cam.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize); resize();
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.66));
+const sunLight = new THREE.DirectionalLight(0xfff3e0, 0.5); sunLight.position.set(4, 12, 8); scene.add(sunLight);
+
+/* ================= dunia: KANTOR-CEO ================= */
+const M = {
+  top: mat(0xd8c2a0), leg: mat(0x3a4256), mon: mat(0x1d2130), stand: mat(0x2a2e3a),
+  scr: new THREE.MeshBasicMaterial({ color: 0x7fd0ff }), chair: mat(0x2f3646)
 };
+const floorTex = (function () {
+  const c = newCanvas(128, 128), g = c.getContext("2d");
+  g.fillStyle = "#c4ccda"; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "#b3bdce"; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+  g.strokeStyle = "rgba(70,82,110,.35)"; g.lineWidth = 2; g.strokeRect(0, 0, 128, 128);
+  const tx = new THREE.CanvasTexture(c);
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(24, 24);
+  return tx;
+})();
+const officeFloor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ map: floorTex }));
+officeFloor.rotation.x = -Math.PI / 2; officeFloor.position.set(0, 0, 5); scene.add(officeFloor);
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 6.6), mat(0x2d3d66));
+rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.03, 2.9); scene.add(rug);
+const rug2 = new THREE.Mesh(new THREE.PlaneGeometry(10.1, 5.9), mat(0x364978));
+rug2.rotation.x = -Math.PI / 2; rug2.position.set(0, 0.06, 2.9); scene.add(rug2);
 
-function connect() {
-  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
-  ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.type === "state") renderState(m);
-    if (m.type === "reply") { q.push(m); playNext(); }
-  };
-  ws.onclose = () => setTimeout(connect, 2000);
+const backWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 18), mat(0xeef2f8));
+backWall.position.set(0, 9, -9.6); scene.add(backWall);
+[-1, 1].forEach(function (sd) {
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(60, 18), mat(0xe3e9f2));
+  w.rotation.y = -sd * Math.PI / 2; w.position.set(sd * 13, 9, 20.4); scene.add(w);
+});
+scene.add(box(70, 0.25, 0.1, mat(0xaab4c6), 0, 0.125, -9.55));
+
+const skyTex = (function () {
+  const c = newCanvas(1024, 256), g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, "#27356b"); gr.addColorStop(0.55, "#8a6fa8"); gr.addColorStop(1, "#f6b27a");
+  g.fillStyle = gr; g.fillRect(0, 0, 1024, 256);
+  let x = 0, sd = 7;
+  const rnd = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  while (x < 1024) {
+    const w = 40 + rnd() * 70, h = 60 + rnd() * 150;
+    g.fillStyle = rnd() < 0.5 ? "#1b2241" : "#242c52";
+    g.fillRect(x, 256 - h, w, h);
+    for (let wy = 256 - h + 8; wy < 248; wy += 14)
+      for (let wx = x + 6; wx < x + w - 8; wx += 12)
+        if (rnd() < 0.35) { g.fillStyle = "#ffd98a"; g.fillRect(wx, wy, 5, 7); }
+    x += w + 4 + rnd() * 10;
+  }
+  return new THREE.CanvasTexture(c);
+})();
+const win = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 4.2), new THREE.MeshBasicMaterial({ map: skyTex, fog: false }));
+win.position.set(0, 4.1, -9.55); scene.add(win);
+const frameM = mat(0x2a3350);
+scene.add(box(14.8, 0.18, 0.2, frameM, 0, 6.28, -9.5), box(14.8, 0.18, 0.2, frameM, 0, 1.92, -9.5));
+[-7.3, -3.65, 0, 3.65, 7.3].forEach(function (x) { scene.add(box(0.14, 4.4, 0.2, frameM, x, 4.1, -9.5)); });
+scene.add(box(15.2, 0.1, 0.45, mat(0xd8dfeb), 0, 1.82, -9.4));
+{
+  const c = newCanvas(512, 112), g = c.getContext("2d");
+  g.fillStyle = "#1f2a44"; rr(g, 4, 4, 504, 104, 20); g.fill();
+  g.strokeStyle = "#e0b861"; g.lineWidth = 4; rr(g, 4, 4, 504, 104, 20); g.stroke();
+  g.fillStyle = "#ffffff"; g.font = "800 54px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("ANITA CORP", 256, 60);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, fog: false }));
+  sg.position.set(0, 7.6, -9.5); scene.add(sg);
 }
 
-function renderList(el, items, fmt) {
-  el.replaceChildren();
-  if (!items.length) { const li = document.createElement("li"); li.innerHTML = '<span class="empty">kosong</span>'; el.append(li); return; }
-  items.forEach((it, i) => {
-    const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("b");
-    [a.textContent, b.textContent] = fmt(it, i); li.append(a, b); el.append(li);
+function plant(x, z, s) {
+  const g = new THREE.Group();
+  g.add(box(0.5, 0.45, 0.5, mat(0x8b5a3c), 0, 0.225, 0));
+  g.add(box(0.46, 0.5, 0.46, mat(0x2f8f4e), 0, 0.72, 0));
+  const a = box(0.34, 0.5, 0.34, mat(0x3aa862), 0, 1.15, 0); a.rotation.y = Math.PI / 4; g.add(a);
+  const b = box(0.2, 0.4, 0.2, mat(0x4cc177), 0, 1.5, 0); b.rotation.y = 0.4; g.add(b);
+  g.position.set(x, 0, z); g.scale.setScalar(s || 1); scene.add(g);
+}
+plant(-4.4, -0.5, 1.2); plant(4.4, -0.5, 1.2); plant(-7.6, -8.8, 1.6); plant(7.6, -8.8, 1.6);
+
+/*HIASAN-KANTOR*/
+const COMPANY = "PT. ANITA CORP";
+function drawTikTok(g, cx, cy, s) {
+  const X = cx - 0.07 * s;
+  function note(ox, oy, col) {
+    g.strokeStyle = col; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = s * 0.13;
+    g.beginPath(); g.arc(X - 0.07 * s + ox, cy + 0.17 * s + oy, 0.17 * s, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(X + 0.10 * s + ox, cy + 0.17 * s + oy); g.lineTo(X + 0.10 * s + ox, cy - 0.34 * s + oy);
+    g.bezierCurveTo(X + 0.13 * s + ox, cy - 0.17 * s + oy, X + 0.24 * s + ox, cy - 0.13 * s + oy, X + 0.38 * s + ox, cy - 0.13 * s + oy);
+    g.stroke();
+  }
+  note(-0.035 * s, -0.02 * s, "#25f4ee"); note(0.035 * s, 0.03 * s, "#fe2c55"); note(0, 0, "#ffffff");
+}
+function decalMat(tex) {
+  return new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+/* papan nama di depan meja CEO: logo TikTok + nama PT */
+{
+  const c = newCanvas(1024, 200), g = c.getContext("2d");
+  g.fillStyle = "#17110a"; rr(g, 4, 4, 1016, 192, 26); g.fill();
+  g.strokeStyle = "#e0b861"; g.lineWidth = 6; rr(g, 4, 4, 1016, 192, 26); g.stroke();
+  g.fillStyle = "#000000"; rr(g, 34, 25, 150, 150, 28); g.fill();
+  drawTikTok(g, 109, 100, 120);
+  g.fillStyle = "#ffffff"; g.font = "800 84px system-ui,sans-serif"; g.textAlign = "left"; g.textBaseline = "middle";
+  g.fillText(COMPANY, 216, 82);
+  g.fillStyle = "#25f4ee"; g.font = "700 34px system-ui,sans-serif"; g.fillText("Open Recruitment", 220, 148);
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.585), decalMat(new THREE.CanvasTexture(c)));
+  pl.position.set(0, 0.38, 0.255); scene.add(pl);
+}
+/* tulisan di karpet biru */
+{
+  const c = newCanvas(1024, 200), g = c.getContext("2d");
+  let fs = 140; g.font = "800 " + fs + "px system-ui,sans-serif";
+  while (g.measureText(COMPANY).width > 940 && fs > 40) { fs -= 4; g.font = "800 " + fs + "px system-ui,sans-serif"; }
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#16203d"; g.strokeText(COMPANY, 512, 104);
+  g.fillStyle = "#f2d98a"; g.fillText(COMPANY, 512, 104);
+  g.fillStyle = "#e0b861"; g.fillRect(40, 10, 944, 6); g.fillRect(40, 184, 944, 6);
+  const rt = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.094), decalMat(new THREE.CanvasTexture(c)));
+  rt.rotation.x = -Math.PI / 2; rt.position.set(0, 0.085, 3.3); rt.renderOrder = 2; scene.add(rt);
+}
+/* standee / poster TikTok */
+function standeeTexture() {
+  const c = newCanvas(360, 520), g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 520); gr.addColorStop(0, "#14141c"); gr.addColorStop(1, "#05050a");
+  g.fillStyle = gr; rr(g, 2, 2, 356, 516, 18); g.fill();
+  g.strokeStyle = "#e0b861"; g.lineWidth = 5; rr(g, 6, 6, 348, 508, 16); g.stroke();
+  g.fillStyle = "#000000"; rr(g, 85, 50, 190, 190, 36); g.fill();
+  g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = 3; rr(g, 85, 50, 190, 190, 36); g.stroke();
+  drawTikTok(g, 180, 145, 160);
+  g.fillStyle = "#ffffff"; g.font = "800 38px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(COMPANY, 180, 300);
+  g.fillStyle = "#25f4ee"; g.font = "700 24px system-ui,sans-serif"; g.fillText("OPEN RECRUITMENT", 180, 348);
+  g.fillStyle = "#fe2c55"; rr(g, 60, 392, 240, 56, 28); g.fill();
+  g.fillStyle = "#ffffff"; g.font = "800 28px system-ui,sans-serif"; g.fillText("Ketik MELAMAR", 180, 421);
+  return new THREE.CanvasTexture(c);
+}
+function standee(x, z, ry) {
+  const g = new THREE.Group(), dk = mat(0x1a1c25);
+  g.add(box(1.0, 0.08, 0.4, dk, 0, 0.04, 0.0));
+  g.add(box(1.58, 2.26, 0.05, dk, 0, 1.25, -0.03));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.17), new THREE.MeshBasicMaterial({ map: standeeTexture() }));
+  face.position.set(0, 1.25, 0.0); g.add(face);
+  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+}
+standee(-4.75, 0.5, 0.28); standee(4.75, 0.5, -0.28);
+{
+  const tx = standeeTexture();
+  [-10.4, 10.4].forEach(function (x) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.47), new THREE.MeshBasicMaterial({ map: tx, fog: false }));
+    p.position.set(x, 4.2, -9.5); scene.add(p);
   });
 }
-function renderState(s) {
-  renderList($("queue"), s.waiting, (n, i) => [n, i + 1]);
-  renderList($("top"), s.top, it => [it.name, it.coins]);
+/* rak buku */
+function bookshelf(x, z, ry) {
+  const g = new THREE.Group(), wd = mat(0x6b4a2f), dk = mat(0x4a3220);
+  const BK = [0xc0392b, 0x2e5aa8, 0xe0b861, 0x2f7a4f, 0x6b3fa0, 0xe8e2d0, 0x1f2a44, 0xd9534f];
+  g.add(box(1.9, 2.6, 0.06, dk, 0, 1.3, -0.22));
+  g.add(box(0.08, 2.6, 0.5, wd, -0.91, 1.3, 0), box(0.08, 2.6, 0.5, wd, 0.91, 1.3, 0));
+  g.add(box(1.9, 0.08, 0.5, wd, 0, 0.04, 0), box(1.9, 0.08, 0.5, wd, 0, 2.6, 0));
+  let sd = (Math.abs(Math.round(x * 13 + z * 7)) % 90) + 11;
+  const rnd = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let r = 0; r < 4; r++) {
+    const y = 0.08 + r * 0.63;
+    g.add(box(1.8, 0.05, 0.46, wd, 0, y, 0));
+    let bx = -0.82;
+    while (bx < 0.78) {
+      const w = 0.09 + rnd() * 0.08, h = 0.36 + rnd() * 0.16;
+      g.add(box(w, h, 0.3, mat(BK[Math.floor(rnd() * BK.length)]), bx + w / 2, y + 0.025 + h / 2, 0.0));
+      bx += w + 0.012;
+    }
+  }
+  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+}
+bookshelf(-6.9, -2.2, Math.PI / 2); bookshelf(6.9, -2.2, -Math.PI / 2);
+/* printer, galon air, sofa */
+{
+  const pr = new THREE.Group();
+  pr.add(box(0.9, 0.7, 0.6, mat(0xc9ced8), 0, 0.35, 0), box(0.9, 0.3, 0.6, mat(0xe8ebf1), 0, 0.85, 0), box(0.7, 0.04, 0.3, mat(0xffffff), 0, 1.02, 0.05), box(0.12, 0.05, 0.02, mat(0x4ade80), 0.3, 0.9, 0.31));
+  pr.position.set(-5.9, 0, 1.0); pr.rotation.y = 0.5; scene.add(pr);
+  const wd = new THREE.Group();
+  wd.add(box(0.5, 0.95, 0.5, mat(0xf2f4f8), 0, 0.475, 0), box(0.36, 0.5, 0.36, mat(0x6ec6ff), 0, 1.2, 0), box(0.1, 0.06, 0.1, mat(0x3a8fd6), 0, 0.72, 0.28), box(0.1, 0.06, 0.1, mat(0xd9534f), 0.14, 0.72, 0.28));
+  wd.position.set(5.9, 0, 1.0); wd.rotation.y = -0.5; scene.add(wd);
+  const sf = new THREE.Group(), cm = mat(0x8a3b4a), cd = mat(0x6e2d3a);
+  sf.add(box(2.2, 0.4, 0.9, cm, 0, 0.3, 0), box(2.2, 0.7, 0.22, cd, 0, 0.75, -0.34), box(0.22, 0.55, 0.9, cd, -1.1, 0.5, 0), box(0.22, 0.55, 0.9, cd, 1.1, 0.5, 0));
+  sf.position.set(-7.4, 0, 3.4); sf.rotation.y = Math.PI / 2; scene.add(sf);
+  scene.add(box(0.8, 0.07, 1.3, mat(0xd8c2a0), -6.0, 0.4, 3.4), box(0.07, 0.38, 0.07, M.leg, -6.3, 0.19, 3.0), box(0.07, 0.38, 0.07, M.leg, -5.7, 0.19, 3.8));
+  plant(-5.6, 5.4, 1.3); plant(5.6, 5.4, 1.3); plant(7.4, 3.4, 1.5);
+}
+/* jam dinding dan lukisan di tembok belakang */
+{
+  const c = newCanvas(256, 256), g = c.getContext("2d");
+  g.fillStyle = "#f7f8fb"; g.beginPath(); g.arc(128, 128, 120, 0, 7); g.fill();
+  g.strokeStyle = "#2a3350"; g.lineWidth = 12; g.beginPath(); g.arc(128, 128, 120, 0, 7); g.stroke();
+  g.strokeStyle = "#2a3350"; g.lineWidth = 5; g.lineCap = "round";
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(128 + Math.sin(a) * 100, 128 - Math.cos(a) * 100); g.lineTo(128 + Math.sin(a) * 112, 128 - Math.cos(a) * 112); g.stroke(); }
+  g.lineWidth = 9; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(5.2) * 62, 128 - Math.cos(5.2) * 62); g.stroke();
+  g.lineWidth = 6; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(2.1) * 88, 128 - Math.cos(2.1) * 88); g.stroke();
+  const clk = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, fog: false }));
+  clk.position.set(-9.3, 5.2, -9.5); scene.add(clk);
+  const p = newCanvas(300, 210), q2 = p.getContext("2d");
+  q2.fillStyle = "#f2e6c9"; q2.fillRect(0, 0, 300, 210);
+  q2.fillStyle = "#2e5aa8"; q2.fillRect(20, 120, 260, 70);
+  q2.fillStyle = "#e0b861"; q2.beginPath(); q2.arc(210, 70, 34, 0, 7); q2.fill();
+  q2.fillStyle = "#2f7a4f"; q2.beginPath(); q2.moveTo(20, 120); q2.lineTo(100, 40); q2.lineTo(180, 120); q2.closePath(); q2.fill();
+  q2.fillStyle = "#1f5a3a"; q2.beginPath(); q2.moveTo(110, 120); q2.lineTo(170, 60); q2.lineTo(240, 120); q2.closePath(); q2.fill();
+  const tex = new THREE.CanvasTexture(p);
+  [[9.3, 5.0], [-8.2, 3.2]].forEach(function (pp) {
+    scene.add(box(2.1, 1.5, 0.08, mat(0x5a3a24), pp[0], pp[1], -9.52));
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.3), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
+    pic.position.set(pp[0], pp[1], -9.46); scene.add(pic);
+  });
+}
+/* piala dan lampu meja di meja CEO */
+{
+  const gold = mat(0xe0b861);
+  scene.add(box(0.3, 0.06, 0.2, mat(0x2a2113), 1.0, 0.9, -0.4), box(0.06, 0.18, 0.06, gold, 1.0, 1.02, -0.4), box(0.22, 0.18, 0.14, gold, 1.0, 1.2, -0.4));
+  scene.add(box(0.2, 0.04, 0.2, mat(0x2a2e3a), -1.5, 0.885, -0.55), box(0.04, 0.4, 0.04, mat(0x2a2e3a), -1.5, 1.08, -0.55), box(0.3, 0.1, 0.22, new THREE.MeshBasicMaterial({ color: 0xffe08a }), -1.5, 1.3, -0.55));
 }
 
+
+/* meja CEO */
+{
+  const wood = mat(0x5a3a24), dark = mat(0x3f2716);
+  scene.add(box(3.6, 0.09, 1.15, wood, 0, 0.82, -0.3));
+  scene.add(box(3.4, 0.74, 0.08, dark, 0, 0.37, 0.2));
+  scene.add(box(0.1, 0.74, 1.0, dark, -1.65, 0.37, -0.3), box(0.1, 0.74, 1.0, dark, 1.65, 0.37, -0.3));
+  scene.add(box(0.95, 0.03, 0.45, mat(0xc3c8d2), 0, 0.885, -0.58)); /* PELAMAR-CEO */
+  const lid = box(0.95, 0.55, 0.03, mat(0xaab0bd), 0, 1.17, -0.36); lid.rotation.x = 0.2; scene.add(lid);
+  scene.add(box(0.5, 0.06, 0.36, mat(0xffffff), -1.05, 0.9, -0.35), box(0.46, 0.04, 0.34, mat(0xf0e6c8), -1.05, 0.95, -0.33));
+  scene.add(box(0.14, 0.16, 0.14, mat(0xd9534f), 1.35, 0.95, -0.1));
+  const c = newCanvas(256, 72), g = c.getContext("2d");
+  g.fillStyle = "#e0b861"; rr(g, 2, 2, 252, 68, 10); g.fill();
+  g.fillStyle = "#2a2113"; g.font = "800 34px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("CEO ANITA", 128, 38);
+  const np = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.34), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+  np.position.set(-0.45, 1.12, 0.14); scene.add(np);
+  scene.add(box(1.0, 0.1, 0.12, mat(0xe0b861), -0.45, 0.91, 0.14));
+}
+{
+  const lea = mat(0x1d2230), gold = mat(0xe0b861);
+  scene.add(box(0.85, 0.1, 0.8, lea, 0, 0.34, -1.54));
+  scene.add(box(0.85, 1.0, 0.12, lea, 0, 0.9, -1.9));
+  scene.add(box(0.85, 0.06, 0.14, gold, 0, 1.42, -1.9));
+  scene.add(box(0.1, 0.06, 0.6, lea, -0.5, 0.62, -1.54), box(0.1, 0.06, 0.6, lea, 0.5, 0.62, -1.54));
+  scene.add(box(0.07, 0.3, 0.07, lea, -0.5, 0.47, -1.54), box(0.07, 0.3, 0.07, lea, 0.5, 0.47, -1.54));
+  scene.add(box(0.09, 0.3, 0.09, M.leg, 0, 0.17, -1.54), box(0.8, 0.04, 0.8, M.leg, 0, 0.04, -1.54));
+}
+
+/* meja dan kursi karyawan */
+function deskAt(x, z, w) {
+  scene.add(box(w, 0.07, 0.8, M.top, x, 0.76, z));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) {
+    scene.add(box(0.07, 0.74, 0.07, M.leg, x + s[0] * (w / 2 - 0.06), 0.37, z + s[1] * 0.34));
+  });
+  scene.add(box(0.1, 0.22, 0.08, M.stand, x, 0.9, z + 0.1));
+  scene.add(box(0.72, 0.44, 0.04, M.mon, x, 1.2, z + 0.1));
+  scene.add(box(0.64, 0.36, 0.01, M.scr, x, 1.2, z + 0.075));
+}
+const slots = [], npcSpots = [];
+function seat(x, z) {
+  npcSpots.push({ x: x, z: z });
+  scene.add(box(0.62, 0.08, 0.62, M.chair, x, 0.34, z - 0.04));
+  scene.add(box(0.62, 0.6, 0.07, M.chair, x, 0.72, z - 0.32));
+  scene.add(box(0.07, 0.3, 0.07, M.leg, x, 0.15, z - 0.04));
+  scene.add(box(0.5, 0.04, 0.5, M.leg, x, 0.03, z - 0.04));
+  deskAt(x, z + 1.0, 1.7);
+}
+[-3.6, -1.2, 1.2, 3.6].forEach(function (x) { seat(x, -3.0); });
+[-4.8, -2.4, 0, 2.4, 4.8].forEach(function (x) { seat(x, -5.3); });
+[-3.6, -1.2, 1.2, 3.6].forEach(function (x) { seat(x, -7.6); });
+const IDLE_MS = 6 * 60 * 1000;
+const BENCH_X = 3.7, BENCH_Z = [1.3, 2.2, 3.1, 4.0, 4.9];
+function bangku(sd) {
+  const wd = mat(0x7a5232), cs = mat(0x2d3d66), bx = sd * BENCH_X;
+  const za = BENCH_Z[0], zb = BENCH_Z[BENCH_Z.length - 1], zc = (za + zb) / 2, len = zb - za + 1.3;
+  scene.add(box(1.0, 0.1, len, wd, bx, 0.33, zc));
+  scene.add(box(0.9, 0.03, len - 0.1, cs, bx, 0.395, zc));
+  scene.add(box(0.1, 0.6, len, wd, bx + sd * 0.55, 0.68, zc));
+  [za - 0.5, zb + 0.5].forEach(function (z) {
+    [-0.4, 0.4].forEach(function (dx) { scene.add(box(0.1, 0.28, 0.1, wd, bx + dx, 0.14, z)); });
+  });
+}
+bangku(-1); bangku(1);
+BENCH_Z.forEach(function (z) {
+  slots.push({ x: -BENCH_X, z: z, sit: true, v: null, ry: 0.85 });
+  slots.push({ x: BENCH_X, z: z, sit: true, v: null, ry: -0.85 });
+});
+
+/* ================= karakter balok ================= */
+function drawAnitaFace(c, open, blink) {
+  const g = c.getContext("2d");
+  g.fillStyle = "#f4d1b3"; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "#1c1316";
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(128, 0); g.lineTo(128, 40);
+  g.quadraticCurveTo(100, 22, 66, 26); g.lineTo(64, 18); g.lineTo(62, 26);
+  g.quadraticCurveTo(28, 22, 0, 40); g.closePath(); g.fill();
+  g.fillRect(0, 0, 9, 128); g.fillRect(119, 0, 9, 128);
+  g.strokeStyle = "#1c1316"; g.lineWidth = 4; g.lineCap = "round";
+  g.beginPath(); g.moveTo(26, 50); g.quadraticCurveTo(42, 44, 58, 50);
+  g.moveTo(70, 50); g.quadraticCurveTo(86, 44, 102, 50); g.stroke();
+  g.fillStyle = "#2a1a16";
+  if (blink) {
+    g.strokeStyle = "#2a1a16"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(36, 68); g.lineTo(50, 68); g.moveTo(78, 68); g.lineTo(92, 68); g.stroke();
+  } else {
+    g.beginPath(); g.ellipse(43, 67, 5, 7, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(85, 67, 5, 7, 0, 0, 7); g.fill();
+  }
+  g.strokeStyle = "#15151a"; g.lineWidth = 3.5;
+  rr(g, 21, 52, 44, 34, 13); g.stroke(); rr(g, 63, 52, 44, 34, 13); g.stroke();
+  g.beginPath(); g.moveTo(65, 64); g.lineTo(63, 64); g.stroke();
+  g.fillStyle = "rgba(255,143,166,.35)";
+  g.beginPath(); g.arc(28, 94, 9, 0, 7); g.fill(); g.beginPath(); g.arc(100, 94, 9, 0, 7); g.fill();
+  if (open < 0.1) {
+    g.strokeStyle = "#c75a6e"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(54, 104); g.quadraticCurveTo(64, 112, 74, 104); g.stroke();
+  } else {
+    const ry = 3 + open * 11;
+    g.fillStyle = "#7d2a40"; g.beginPath(); g.ellipse(64, 106, 9, ry, 0, 0, 7); g.fill();
+    g.fillStyle = "#e88a9c"; g.beginPath(); g.ellipse(64, 106 + ry * 0.5, 6, ry * 0.4, 0, 0, 7); g.fill();
+  }
+}
+function drawViewerFace(c, skin, hairCol, bald) {
+  const g = c.getContext("2d");
+  g.fillStyle = skin; g.fillRect(0, 0, 128, 128);
+  if (!bald) { g.fillStyle = hairCol; g.fillRect(0, 0, 128, 28); }
+  g.fillStyle = "#1d1d22"; g.fillRect(36, 58, 11, 15); g.fillRect(81, 58, 11, 15);
+  g.strokeStyle = "#7a3b3b"; g.lineWidth = 4; g.lineCap = "round";
+  g.beginPath(); g.moveTo(48, 98); g.quadraticCurveTo(64, 110, 80, 98); g.stroke();
+}
+function shirtTexture() {
+  const c = newCanvas(160, 190), g = c.getContext("2d");
+  g.fillStyle = "#1f2a44"; g.fillRect(0, 0, 160, 190);
+  g.fillStyle = "#f7f8fb"; g.beginPath(); g.moveTo(50, 0); g.lineTo(110, 0); g.lineTo(80, 96); g.closePath(); g.fill();
+  g.fillStyle = "#f4d1b3"; g.beginPath(); g.moveTo(62, 0); g.lineTo(98, 0); g.lineTo(80, 36); g.closePath(); g.fill();
+  g.fillStyle = "#2c3a5e";
+  g.beginPath(); g.moveTo(48, 0); g.lineTo(62, 0); g.lineTo(80, 36); g.lineTo(80, 104); g.lineTo(30, 74); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(112, 0); g.lineTo(98, 0); g.lineTo(80, 36); g.lineTo(80, 104); g.lineTo(130, 74); g.closePath(); g.fill();
+  g.strokeStyle = "#0e1424"; g.lineWidth = 3; g.lineCap = "round";
+  g.beginPath(); g.moveTo(62, 0); g.lineTo(80, 36); g.lineTo(98, 0); g.moveTo(80, 104); g.lineTo(80, 190); g.stroke();
+  g.fillStyle = "#e0b861"; g.beginPath(); g.arc(72, 128, 3.5, 0, 7); g.fill(); g.beginPath(); g.arc(72, 158, 3.5, 0, 7); g.fill();
+  g.fillStyle = "#e0b861"; rr(g, 104, 112, 40, 18, 4); g.fill();
+  g.fillStyle = "#2a2113"; g.font = "800 12px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("CEO", 124, 122);
+  return new THREE.CanvasTexture(c);
+}
+function tagTexture(text, col) {
+  const c = newCanvas(256, 64), g = c.getContext("2d");
+  g.font = "bold 30px system-ui,sans-serif";
+  const w = Math.min(244, g.measureText(text).width + 36);
+  g.fillStyle = "rgba(10,14,30,.74)"; rr(g, 128 - w / 2, 8, w, 48, 22); g.fill();
+  g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 128, 33);
+  return new THREE.CanvasTexture(c);
+}
+function makeTag(text, col, y) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture(text, col), transparent: true, depthTest: false }));
+  s.scale.set(2.2, 0.55, 1); s.position.y = y; s.renderOrder = 10; return s;
+}
+
+function makeChar(o) {
+  const root = new THREE.Group(), body = new THREE.Group();
+  root.add(body); body.scale.setScalar(0.9);
+  const skinM = mat(o.skin), pantsM = mat(o.pants), shirtM = mat(o.shirt);
+  const legL = limb(0.34, 0.8, 0.36, pantsM, -0.18, 0.8), legR = limb(0.34, 0.8, 0.36, pantsM, 0.18, 0.8);
+  let torsoMats = shirtM;
+  if (o.shirtTex) {
+    const front = new THREE.MeshLambertMaterial({ map: o.shirtTex, emissive: 0xffffff, emissiveMap: o.shirtTex, emissiveIntensity: 0.4 });
+    torsoMats = [shirtM, shirtM, shirtM, shirtM, front, shirtM];
+  }
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.95, 0.42), torsoMats);
+  torso.position.set(0, 1.275, 0);
+  const armL = limb(0.3, 0.9, 0.34, skinM, -0.56, 1.72), armR = limb(0.3, 0.9, 0.34, skinM, 0.56, 1.72);
+  armL.add(box(0.32, 0.45, 0.36, shirtM, 0, -0.225, 0)); armR.add(box(0.32, 0.45, 0.36, shirtM, 0, -0.225, 0));
+  const headG = new THREE.Group(); headG.position.y = 1.75;
+  const faceMat = new THREE.MeshLambertMaterial({ map: o.faceTex, emissive: 0xffffff, emissiveMap: o.faceTex, emissiveIntensity: 0.4 });
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.64, 0.64), [skinM, skinM, skinM, skinM, faceMat, skinM]);
+  head.position.y = 0.32; headG.add(head);
+  const hairM = mat(o.hairCol);
+  if (o.style === "anita") {
+    headG.add(box(0.72, 0.14, 0.72, hairM, 0, 0.69, 0), box(0.72, 0.7, 0.12, hairM, 0, 0.34, -0.34),
+      box(0.1, 0.62, 0.6, hairM, -0.35, 0.36, -0.04), box(0.1, 0.62, 0.6, hairM, 0.35, 0.36, -0.04),
+      box(0.62, 0.95, 0.12, hairM, 0, -0.1, -0.3), box(0.3, 0.3, 0.3, hairM, 0.2, 0.9, -0.1));
+    const wm = mat(0xf7ecdc);
+    headG.add(box(0.07, 0.07, 0.07, mat(0xe6c98a), 0.38, 0.95, 0.04));
+    [[0.38, 1.02], [0.38, 0.88], [0.45, 0.95], [0.31, 0.95]].forEach(p => headG.add(box(0.09, 0.09, 0.09, wm, p[0], p[1], 0.04)));
+  } else if (o.style === "hair") {
+    headG.add(box(0.7, 0.14, 0.7, hairM, 0, 0.68, 0), box(0.7, 0.6, 0.1, hairM, 0, 0.36, -0.33),
+      box(0.08, 0.5, 0.6, hairM, -0.34, 0.4, -0.02), box(0.08, 0.5, 0.6, hairM, 0.34, 0.4, -0.02));
+  } else if (o.style === "cap") {
+    const cm = mat(o.capCol);
+    headG.add(box(0.72, 0.18, 0.72, cm, 0, 0.7, 0), box(0.72, 0.06, 0.34, cm, 0, 0.62, 0.45));
+  } else if (o.style === "beanie") {
+    const cm = mat(o.capCol);
+    headG.add(box(0.72, 0.3, 0.72, cm, 0, 0.74, 0), box(0.2, 0.14, 0.2, cm, 0, 0.98, 0));
+  }
+  body.add(legL, legR, torso, armL, armR, headG);
+  root.add(makeTag(o.label, o.labelCol, 2.75));
+  return { root: root, body: body, legL: legL, legR: legR, armL: armL, armR: armR, headG: headG,
+    s: { al: 0, ar: 0, ll: 0, lr: 0, y: 0 } };
+}
+function approach(cur, tgt, dt, k) { return cur + (tgt - cur) * Math.min(1, dt * k); }
+function pose(c, t, dt, p) {
+  const sw = p.walk ? Math.sin(t * 9) * 0.75 : 0, s = c.s;
+  let tl = 0, tr = 0, ll = sw, lr = -sw, y = p.walk ? Math.abs(Math.sin(t * 9)) * 0.06 : 0;
+  if (p.sit) { ll = lr = -Math.PI / 2; tl = tr = -0.45; y = -0.2; }
+  else if (p.walk) { tl = -sw * 0.8; tr = sw * 0.8; }
+  else { tl = Math.sin(t * 1.6) * 0.06; tr = -tl; }
+  if (p.type) { tl = -1.0 + Math.sin(t * 15) * 0.08; tr = -1.0 + Math.sin(t * 12 + 1.3) * 0.08; }
+  if (p.hold && !p.sit) tr = -0.9 + Math.sin(t * 1.3) * 0.04;
+  if (p.talk && !p.walk && !p.sit) { tl = Math.sin(t * 2.3) * 0.3; tr = -0.6 + Math.sin(t * 3.1) * 0.4; }
+  if (p.wave) tr = -Math.PI * 0.9 + Math.sin(t * 10) * 0.3;
+  if (p.dance) {
+    const k = Math.sin(t * 7);
+    tl = -1.3 + k * 0.9; tr = -1.3 - k * 0.9;
+    if (p.sit) y = -0.2 + Math.abs(k) * 0.12;
+    else { y = Math.abs(k) * 0.25; ll = k * 0.55; lr = -k * 0.55; }
+  }
+  s.al = approach(s.al, tl, dt, 14); s.ar = approach(s.ar, tr, dt, 14);
+  s.ll = approach(s.ll, ll, dt, 14); s.lr = approach(s.lr, lr, dt, 14); s.y = approach(s.y, y, dt, 14);
+  c.armL.rotation.x = s.al; c.armR.rotation.x = s.ar; c.legL.rotation.x = s.ll; c.legR.rotation.x = s.lr;
+  c.body.position.y = s.y;
+  c.headG.rotation.x = p.talk ? Math.sin(t * 6) * 0.05 + (p.level || 0) * 0.06 : (p.type ? 0.28 : 0);
+  c.headG.rotation.z = p.dance ? Math.sin(t * 7 + 1) * 0.15 : Math.sin(t * 0.9) * 0.03;
+  c.body.rotation.z = p.dance ? Math.sin(t * 7) * 0.12 : 0;
+}
+
+/* Anita */
+const anitaFace = newCanvas(128, 128), anitaFaceTex = new THREE.CanvasTexture(anitaFace);
+drawAnitaFace(anitaFace, 0, false);
+const anita = makeChar({ skin: 0xf4d1b3, pants: 0x161c2e, shirt: 0x1f2a44, shirtTex: shirtTexture(), faceTex: anitaFaceTex,
+  hairCol: 0x1c1316, style: "anita", label: "CEO Anita", labelCol: "#ffd27a" });
+scene.add(anita.root);
+let faceKey = "";
+function setAnitaFace(level, t) {
+  const o = Math.round(level * 6) / 6, blink = (t % 4.2) < 0.13, k = o + "|" + blink;
+  if (k !== faceKey) { faceKey = k; drawAnitaFace(anitaFace, o, blink); anitaFaceTex.needsUpdate = true; }
+}
+
+/* ================= gerak Anita ================= */
+const SPEAK = { x: 0.6, z: 3.9 };
+const ANITA_SEAT = { x: 0, z: -1.5 };
+const A = { x: 1.2, z: 3.0, rot: 0, rotT: 0, speed: 1.5, idle: 1.5, dance: 0, wave: 0 };
+let path = [];
+function segDist(ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz;
+  let u = l ? -(ax * dx + az * dz) / l : 0; u = clamp(u, 0, 1);
+  return Math.hypot(ax + dx * u, az + dz * u);
+}
+function planTo(x, z) {
+  path = [];
+  if (false) {
+    const mx = (A.x + x) / 2, mz = (A.z + z) / 2, dx = x - A.x, dz = z - A.z, l = Math.hypot(dx, dz) || 1;
+    let nx = -dz / l, nz = dx / l;
+    if (nz < 0) { nx = -nx; nz = -nz; }
+    path.push({ x: mx + nx * 2.7, z: mz + nz * 2.7 });
+  }
+  path.push({ x: x, z: z });
+}
+function pickTarget() {
+  for (let i = 0; i < 30; i++) {
+    const x = -3.6 + Math.random() * 7.2, z = 0.9 + Math.random() * 4.3;
+    if (slots.some(s => Math.hypot(s.x - x, s.z - z) < 1.1)) continue;
+    if (Math.hypot(x - A.x, z - A.z) < 1.5) continue;
+    planTo(x, z); return;
+  }
+  planTo(SPEAK.x, SPEAK.z);
+}
+function stepPath(dt) {
+  if (!path.length) return false;
+  const p = path[0], dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz);
+  if (d < 0.07) { path.shift(); return path.length > 0; }
+  const st = Math.min(d, A.speed * (speaking ? 1.3 : 1) * dt);
+  A.x += dx / d * st; A.z += dz / d * st; A.rotT = Math.atan2(dx, dz);
+  return true;
+}
+function updateAnita(dt, t) {
+  if (A.dance > 0) A.dance -= dt;
+  if (A.wave > 0) A.wave -= dt;
+  A.x = ANITA_SEAT.x; A.z = ANITA_SEAT.z; A.rot = 0;
+  anita.root.position.set(A.x, 0, A.z);
+  anita.root.rotation.y = 0;
+  pose(anita, t, dt, { sit: true, type: true, talk: speaking, wave: A.wave > 0, dance: A.dance > 0, level: level });
+  setAnitaFace(speaking ? level : 0, t);
+}
+
+/* ================= penonton ================= */
+const viewers = new Map();
+const SHIRTS = [0xffffff, 0xbcd4f2, 0xd9dde6, 0xf3d6dc, 0xcfe3d4, 0x9fb4d8, 0xe8e2d0, 0xb8c2d4];
+const PANTS = [0x2b3550, 0x3b3b45, 0x4a3b2a, 0x1f2a44];
+const SKINS = ["#f4d1b3", "#e0ac82", "#c68863", "#8d5a3b"];
+const HAIRS = ["#1c1316", "#3a2416", "#5a3a1e", "#222831"];
+const STYLES = ["hair", "hair", "hair", "bald"];
+const TIES = [0xc0392b, 0x2e5aa8, 0x1f2a44, 0x6b3fa0, 0x2f7a4f];
+function applicantProps(c, h) {
+  if (h % 5 !== 0) {
+    const tm = mat(pick(TIES, h, 13));
+    c.body.add(box(0.1, 0.5, 0.03, tm, 0, 1.22, 0.225), box(0.15, 0.1, 0.04, tm, 0, 1.52, 0.225));
+  }
+  c.armR.add(box(0.36, 0.46, 0.06, mat(0xc9a56b), -0.05, -0.88, 0.2), box(0.28, 0.06, 0.07, mat(0xf3ead6), -0.05, -0.68, 0.2));
+}
+const npcs = [];
+function spawnNpcs() {
+  npcSpots.forEach(function (s, i) {
+    if (i === 2 || i === 6 || i === 10) return;
+    const h = hash("pegawai" + i), skin = pick(SKINS, h, 3), hairCol = pick(HAIRS, h, 7), style = (h % 5 === 0) ? "bald" : "hair";
+    const fc = newCanvas(128, 128); drawViewerFace(fc, skin, hairCol, style !== "hair");
+    const c = makeChar({ skin: parseInt(skin.slice(1), 16), pants: pick(PANTS, h, 5), shirt: pick(SHIRTS, h, 1),
+      faceTex: new THREE.CanvasTexture(fc), hairCol: parseInt(hairCol.slice(1), 16), style: style, capCol: 0, label: "x", labelCol: "#ffffff" });
+    c.root.remove(c.root.children[c.root.children.length - 1]);
+    c.root.position.set(s.x, 0, s.z); c.root.rotation.y = -s.x * 0.04; scene.add(c.root);
+    npcs.push({ c: c, off: i * 1.7 });
+  });
+}
+spawnNpcs();
+function spawnViewer(name) {
+  const h = hash(name), skin = pick(SKINS, h, 3), hairCol = pick(HAIRS, h, 7), style = pick(STYLES, h, 11);
+  const fc = newCanvas(128, 128); drawViewerFace(fc, skin, hairCol, style !== "hair");
+  const c = makeChar({ skin: parseInt(skin.slice(1), 16), pants: pick(PANTS, h, 5), shirt: pick(SHIRTS, h, 1),
+    faceTex: new THREE.CanvasTexture(fc), hairCol: parseInt(hairCol.slice(1), 16), style: style,
+    capCol: pick(SHIRTS, h, 9), label: shown(name), labelCol: "#ffffff" });
+  scene.add(c.root);
+  applicantProps(c, h);
+  return { name: name, c: c, slot: null, age: 0, leaving: false, leaveT: 0, born: performance.now() };
+}
+function ensureViewer(name) {
+  let v = viewers.get(name);
+  if (v && !v.leaving) { v.last = Date.now(); return v; }
+  let slot = slots.find(s => !s.v);
+  if (!slot) {
+    let old = null;
+    viewers.forEach(x => { if (!x.leaving && (!old || x.born < old.born)) old = x; });
+    if (old) { old.leaving = true; slot = old.slot; old.slot = null; slot.v = null; }
+  }
+  if (!slot) return null;
+  v = spawnViewer(name); v.last = Date.now(); v.slot = slot; slot.v = v; viewers.set(name, v);
+  v.c.root.position.set(slot.x, 0, slot.z);
+  v.c.root.rotation.y = slot.ry || 0;
+  return v;
+}
+function updateViewers(dt, t) {
+  viewers.forEach((v, name) => {
+    v.age += dt;
+    if (!v.leaving && v.last && Date.now() - v.last > IDLE_MS) { v.leaving = true; if (v.slot) { v.slot.v = null; v.slot = null; } }
+    let sc = 1;
+    if (v.leaving) { v.leaveT += dt; sc = Math.max(0.001, 1 - v.leaveT * 2); if (v.leaveT > 0.5) { scene.remove(v.c.root); viewers.delete(name); return; } }
+    else { const k = Math.min(1, v.age / 0.5); sc = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); if (k >= 1) sc = 1; }
+    v.c.root.scale.setScalar(Math.max(0.001, sc));
+    const addressed = cur && cur.user === name;
+    pose(v.c, t + (hash(name) % 50), dt, { sit: v.slot ? v.slot.sit : true, wave: addressed || v.age < 2.2, dance: groupDance > 0, walk: false, hold: true });
+  });
+}
+
+
+/*PELAMAR-DITERIMA*/
+const hires = new Map();
+const HIRE_SEATS = [
+  { x: 1.2, z: -3.0, side: 1, route: [[2.4, 0.0], [2.4, -3.0], [1.2, -3.0]], v: null },
+  { x: 0.0, z: -5.3, side: 1, route: [[2.4, 0.0], [2.4, -3.6], [1.2, -3.6], [1.2, -5.3], [0.0, -5.3]], v: null },
+  { x: -1.2, z: -7.6, side: -1, route: [[-2.4, 0.0], [-2.4, -3.6], [-1.2, -3.6], [-1.2, -5.95], [-2.4, -5.95], [-2.4, -7.6], [-1.2, -7.6]], v: null }
+];
+const SUITS = ["#2b3550", "#3b3f4c", "#1f2a44", "#4a3b4f", "#2f4a44"], TIES2 = ["#c0392b", "#2e5aa8", "#e0b861", "#6b3fa0", "#2f7a4f"];
+function suitTexture(suit, tie) {
+  const c = newCanvas(160, 190), g = c.getContext("2d");
+  g.fillStyle = suit; g.fillRect(0, 0, 160, 190);
+  g.fillStyle = "#f7f8fb"; g.beginPath(); g.moveTo(52, 0); g.lineTo(108, 0); g.lineTo(80, 100); g.closePath(); g.fill();
+  g.fillStyle = tie; g.beginPath(); g.moveTo(74, 20); g.lineTo(86, 20); g.lineTo(90, 120); g.lineTo(80, 136); g.lineTo(70, 120); g.closePath(); g.fill();
+  g.strokeStyle = "#0e1424"; g.lineWidth = 3; g.beginPath(); g.moveTo(80, 100); g.lineTo(80, 190); g.stroke();
+  g.fillStyle = "#e0b861"; g.beginPath(); g.arc(68, 150, 3.5, 0, 7); g.fill();
+  return new THREE.CanvasTexture(c);
+}
+function lamarHire(name) {
+  if (hires.has(name)) return;
+  const old = viewers.get(name);
+  if (old && !old.leaving) { old.leaving = true; if (old.slot) { old.slot.v = null; old.slot = null; } }
+  let seat = HIRE_SEATS.find(s => !s.v);
+  if (!seat) {
+    let oldest = null;
+    hires.forEach(h => { if (h.seat && h.state !== "gone" && (!oldest || h.born < oldest.born)) oldest = h; });
+    if (oldest) { seat = oldest.seat; oldest.seat = null; oldest.state = "gone"; oldest.t = 0; seat.v = null; }
+  }
+  const sx = seat ? seat.side : ((hash(name) & 1) ? 1 : -1);
+  const h = hash(name + "lamar"), skin = pick(SKINS, h, 3), hairCol = pick(HAIRS, h, 7), style = (h % 5 === 0) ? "bald" : "hair";
+  const fc = newCanvas(128, 128); drawViewerFace(fc, skin, hairCol, style !== "hair");
+  const suit = pick(SUITS, h, 2);
+  const c = makeChar({ skin: parseInt(skin.slice(1), 16), pants: 0x1a2036, shirt: parseInt(suit.slice(1), 16),
+    shirtTex: suitTexture(suit, pick(TIES2, h, 13)), faceTex: new THREE.CanvasTexture(fc),
+    hairCol: parseInt(hairCol.slice(1), 16), style: style, capCol: 0, label: shown(name), labelCol: "#9fe8ff" });
+  applicantProps(c, 0);
+  scene.add(c.root);
+  const o = { name: name, c: c, seat: seat, sx: sx, state: "walkin", t: 0, age: 0, born: performance.now(), spr: null, did: false,
+    x: sx * 7.5, z: 0.3, rotT: -sx * Math.PI / 2, rot: -sx * Math.PI / 2,
+    route: [[sx * 1.6, 0.3], [sx * 1.15, 0.85]] };
+  if (seat) seat.v = o;
+  c.root.position.set(o.x, 0, o.z); c.root.rotation.y = o.rot; c.root.scale.setScalar(0.001);
+  hires.set(name, o);
+}
+function hireArrive(o) {
+  if (o.state === "walkin") { o.state = "accept"; o.t = 0; o.did = false; o.rotT = -o.sx * 1.9; }
+  else if (o.state === "walkseat") {
+    o.state = "sit"; o.x = o.seat.x; o.z = o.seat.z; o.rotT = 0;
+    o.c.body.add(box(0.2, 0.14, 0.03, mat(0xe0b861), 0.22, 1.45, 0.225));
+  } else if (o.state === "walkout") { o.state = "gone"; o.t = 0; }
+}
+function updateHires(dt, t) {
+  hires.forEach(function (o, name) {
+    o.age += dt; o.t += dt;
+    let walk = false, sit = false, dance = false, hold = true, type = false;
+    if (o.state === "walkin" || o.state === "walkseat" || o.state === "walkout") {
+      walk = true;
+      const p = o.route[0];
+      if (p) {
+        const dx = p[0] - o.x, dz = p[1] - o.z, d = Math.hypot(dx, dz);
+        if (d < 0.06) o.route.shift();
+        else { const st = Math.min(d, 2.0 * dt); o.x += dx / d * st; o.z += dz / d * st; o.rotT = Math.atan2(dx, dz); }
+      } else hireArrive(o);
+    }
+    if (o.state === "accept") {
+      if (o.t > 0.7 && !o.did) {
+        o.did = true; burst(o.x, o.z); A.wave = 2.5;
+        o.spr = makeTag("DITERIMA!", "#7dffa0", 3.35); o.c.root.add(o.spr);
+      }
+      dance = o.t > 0.7; hold = o.t <= 0.7;
+      if (o.t > 3.4) {
+        if (o.spr) { o.c.root.remove(o.spr); o.spr = null; }
+        if (o.seat) { o.state = "walkseat"; o.route = [[o.sx * 1.6, 0.3]].concat(o.seat.route.map(function (r) { return r.slice(); })); }
+        else { o.state = "walkout"; o.route = [[o.sx * 1.6, 0.3], [o.sx * 7.5, 0.3]]; }
+      }
+    }
+    if (o.state === "sit") { sit = true; type = true; hold = false; }
+    let sc = Math.min(1, o.age / 0.4);
+    if (o.state === "gone") {
+      hold = false; sc = Math.max(0.001, 1 - o.t * 2);
+      if (o.t > 0.5) {
+        scene.remove(o.c.root); if (o.seat && o.seat.v === o) o.seat.v = null; hires.delete(name); return;
+      }
+    }
+    o.rot = lerpAngle(o.rot, o.rotT, Math.min(1, dt * 8));
+    o.c.root.position.set(o.x, 0, o.z); o.c.root.rotation.y = o.rot; o.c.root.scale.setScalar(Math.max(0.001, sc));
+    pose(o.c, t + (hash(name) % 50), dt, { walk: walk, sit: sit, dance: dance, hold: hold, type: type });
+  });
+}
+
+/* ================= dunia bergerak ================= */
+const confetti = [];
+const CONF = [0xff4fa3, 0xffd93d, 0x3d8bff, 0x4ade80, 0xffffff];
+function burst(x, z) {
+  for (let i = 0; i < 40; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.02), new THREE.MeshBasicMaterial({ color: CONF[i % CONF.length] }));
+    scene.add(m);
+    confetti.push({ m: m, x: x, y: 2.4, z: z, vx: (Math.random() - 0.5) * 4, vy: 2 + Math.random() * 3, vz: (Math.random() - 0.5) * 4, life: 2.6 });
+  }
+}
+const ROSEC = [0xff2d55, 0xff5c7a, 0xff9ccf, 0xc9184a];
+function burstRose(x, z) {
+  for (let i = 0; i < 60; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.02), new THREE.MeshBasicMaterial({ color: ROSEC[i % ROSEC.length] }));
+    scene.add(m);
+    confetti.push({ m: m, x: x, y: 3.2, z: z, vx: (Math.random() - 0.5) * 5, vy: 1 + Math.random() * 3, vz: (Math.random() - 0.5) * 5, life: 3.2 });
+  }
+}
+function updateWorld(dt, t) {
+  if (groupDance > 0) groupDance -= dt;
+  npcs.forEach(function (n) { pose(n.c, t + n.off, dt, { sit: true, type: true }); });
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const c = confetti[i]; c.life -= dt; c.vy -= 6 * dt;
+    c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+    c.m.position.set(c.x, Math.max(0.05, c.y), c.z); c.m.rotation.z += dt * 8; c.m.rotation.x += dt * 5;
+    if (c.life <= 0) { scene.remove(c.m); confetti.splice(i, 1); }
+  }
+}
+let camS = 0;
+function updateCamera(dt, t) {
+  if (story) lastStoryT = t;
+  const ct = A.dance > 0 ? 1 : ((speaking && !story) ? 1 : (t - lastStoryT < 4 ? 0.45 : 0));
+  camS += (ct - camS) * Math.min(1, dt * 1.6);
+  const px = lerp(Math.sin(t * 0.25) * 0.5, A.x * 0.5, camS), py = lerp(5.4, 3.2, camS), pz = lerp(10.8, A.z + 5.4, camS);
+  const lx = lerp(0, A.x * 0.6, camS), ly = lerp(1.1, 1.5, camS) - (cam.aspect > 1 ? 1.0 : 0), lz = lerp(0, A.z * 0.7, camS);
+  cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz);
+  const D = Math.hypot(px - lx, py - ly, pz - lz), need = lerp(9.4, 3.8, camS);
+  cam.fov = clamp(2 * Math.atan(need / 2 / (D * cam.aspect)) * 180 / Math.PI, 38, 80);
+  cam.updateProjectionMatrix();
+}
+
+/* ================= suara, antrean, WebSocket ================= */
+let ctx = null, analyser = null, tbuf = null, level = 0, speaking = false, cur = null, story = false, lastStoryT = -99, roseCount = 0, groupDance = 0;
+const ROSE_GOAL = 5, tan = $("tantang");
+const q = []; let playing = false, typing = null, hideTm = null;
+
+function updateLevel(t) {
+  let lv = 0;
+  if (speaking) {
+    if (DEMO || !analyser) lv = 0.35 + 0.4 * Math.abs(Math.sin(t * 11)) * Math.abs(Math.sin(t * 3.7 + 1));
+    else if (!audio.paused && !audio.ended) {
+      analyser.getByteTimeDomainData(tbuf);
+      let s = 0; for (let i = 0; i < tbuf.length; i++) { const d = (tbuf[i] - 128) / 128; s += d * d; }
+      lv = Math.min(1, Math.sqrt(s / tbuf.length) * 5);
+    }
+  }
+  level += (lv - level) * 0.5;
+}
 function typeText(text) {
-  clearInterval(typing);
-  const el = $("said"); el.textContent = ""; let i = 0;
-  typing = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(typing); }, 30);
+  clearInterval(typing); bt.textContent = ""; let i = 0;
+  typing = setInterval(() => { bt.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(typing); }, 30);
 }
-
+function startTalk(m) {
+  cur = { user: m.user }; speaking = true; story = m.comment === "menyapa" && !m.soft;
+  clearTimeout(hideTm);
+  const isGift = m.comment === "kirim hadiah", isJoin = m.comment === "bergabung ke live";
+  const isLamar = m.comment !== "menyapa" && /melamar/i.test(String(m.comment || "")) && String(m.user).trim().toLowerCase() !== "anita";
+  if (isLamar) lamarHire(m.user);
+  else if (m.comment !== "menyapa" && String(m.user).trim().toLowerCase() !== "anita") ensureViewer(m.user);
+  if (isGift) {
+    const rose = /rose|mawar/i.test(String(m.gift || ""));
+    A.dance = rose ? 7 : 3; burst(A.x, A.z);
+    if (rose) {
+      burstRose(A.x, A.z); roseCount++; updateChallenge();
+      if (roseCount % ROSE_GOAL === 0) { groupDance = 9; A.dance = 9; burstRose(0, 0); }
+    }
+  }
+  if (isJoin) A.wave = 3;
+  if (!story) planTo(SPEAK.x, SPEAK.z);
+  bn.textContent = shown(m.user); typeText(m.text); bub.classList.add("on");
+}
+function challengeText() {
+  return "Kirim <b>Mawar</b> = Anita joget! Challenge " + (roseCount % ROSE_GOAL) + "/" + ROSE_GOAL;
+}
+function updateChallenge() {
+  if (roseCount > 0 && roseCount % ROSE_GOAL === 0) {
+    tan.innerHTML = "JOGET MASSAL! Makasih semuanya";
+    setTimeout(() => { tan.innerHTML = challengeText(); }, 9000);
+  } else tan.innerHTML = challengeText();
+}
+function endTalk() {
+  speaking = false; cur = null; story = false; A.idle = 1.2;
+  hideTm = setTimeout(() => bub.classList.remove("on"), 1200);
+}
 async function playNext() {
   if (playing || !q.length) return;
   playing = true;
   const m = q.shift();
-  const c = m.comment.length > 40 ? m.comment.slice(0, 40) + "..." : m.comment;
-  $("who").textContent = "@" + m.user + ": " + c;
-  typeText(m.text);
-  const done = () => { playing = false; playNext(); };
-  audio.onended = done; audio.onerror = done;
-  audio.src = m.audio;
+  startTalk(m);
+  const done = () => { endTalk(); playing = false; setTimeout(playNext, 300); };
+  if (!m.audio) { setTimeout(done, 2600 + m.text.length * 45); return; }
+  audio.onended = done; audio.onerror = done; audio.src = m.audio;
   try { await ctx.resume(); await audio.play(); } catch (e) { done(); }
 }
-
-function loop() {
-  const talking = !audio.paused && !audio.ended;
-  let h = 0;
-  if (talking) {
-    analyser.getByteTimeDomainData(tbuf);
-    let s = 0; for (const v of tbuf) { const d = (v - 128) / 128; s += d * d; }
-    h = Math.min(1, Math.sqrt(s / tbuf.length) * 5) * 14;
-  }
-  mouth.setAttribute("ry", (1.4 + h / 2).toFixed(1));
-  mouth.setAttribute("cy", (206 + h / 2).toFixed(1));
-  lower.setAttribute("transform", "translate(0 " + h.toFixed(1) + ")");
-  $("chip").classList.toggle("on", talking);
-  $("chipText").textContent = talking ? "Berbicara" : "Mendengarkan";
-
-  g.clearRect(0, 0, cv.width, cv.height);
-  const N = 44, w = cv.width / N;
-  if (talking) analyser.getByteFrequencyData(fbuf);
-  for (let i = 0; i < N; i++) {
-    const v = talking ? fbuf[Math.floor(i * 1.4) + 2] / 255 : 0;
-    const bh = Math.max(4, v * cv.height);
-    g.fillStyle = talking ? (i % 2 ? "#3d8bff" : "#ff4fa3") : "rgba(168,220,255,.45)";
-    if (talking) g.fillRect(i * w + 2, (cv.height - bh) / 2, w - 5, bh);
-    else { g.beginPath(); g.arc(i * w + w / 2, cv.height / 2, 2.2, 0, 7); g.fill(); }
-  }
-  requestAnimationFrame(loop);
+function connect() {
+  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === "reply") { q.push(m); playNext(); }
+    else if (m.type === "join") { ensureViewer(m.user); }
+  };
+  ws.onclose = () => setTimeout(connect, 2000);
 }
+
+let last = 0;
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const t = ms / 1000; let dt = Math.min(0.05, t - last); last = t; if (dt <= 0) dt = 0.016;
+  updateLevel(t); updateAnita(dt, t); updateViewers(dt, t); updateWorld(dt, t); updateHires(dt, t); updateCamera(dt, t);
+  renderer.render(scene, cam);
+}
+
+function start() {
+  gate.remove();
+  if (!DEMO) connect();
+  requestAnimationFrame(frame);
+  if (DEMO) {
+    const names = ["Budi", "Siti", "Rahmat", "Dewi", "Joko", "Maya", "Andi", "Lina", "Wawan"];
+    const lines = ["Halo kak, selamat datang di live Anita, semoga betah ya.",
+      "Wah, lahir hari Kamis ya. Sifatnya tenang, setia, dan suka menolong orang lain.",
+      "Makasih ya kak atas hadiahnya, Anita senang sekali!",
+      "Senang kamu hadir, ayo ketik pertanyaannya di chat."];
+    let n = 0;
+    const fake = () => {
+      const kind = n % 3, name = names[n % names.length];
+      q.push({ user: name, comment: kind === 0 ? "bergabung ke live" : (kind === 2 ? "kirim hadiah" : (kind === 1 && n % 2 === 0 ? "melamar" : "halo anita")), text: lines[n % lines.length], audio: null, gift: kind === 2 ? "Rose" : "" });
+      n++; playNext();
+    };
+    fake(); setInterval(fake, 4500);
+  }
+}
+if (DEMO) start();
+else gate.onclick = () => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  ctx = new AC();
+  const src = ctx.createMediaElementSource(audio);
+  analyser = ctx.createAnalyser(); analyser.fftSize = 512; tbuf = new Uint8Array(analyser.fftSize);
+  src.connect(analyser); analyser.connect(ctx.destination);
+  try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+  start();
+};
+})();
+</script>
+<script>/*MUSIK-LATAR*/
+(function(){
+ if(/[?&]musik=0/.test(location.search))return;
+ var VOL=0.18,DUCK=0.05,target=VOL,started=false,pl=new Set();
+ var bgm=new Audio('/musik/lagu1.mp3');
+ bgm.loop=true;bgm.volume=0;bgm.preload='auto';
+ setInterval(function(){
+  var d=target-bgm.volume;
+  if(Math.abs(d)<0.005){bgm.volume=target;return}
+  bgm.volume=Math.max(0,Math.min(1,bgm.volume+d*0.15));
+ },100);
+ function start(){
+  if(started)return;started=true;
+  bgm.play().catch(function(){started=false});
+ }
+ ['pointerdown','touchend','click','keydown'].forEach(function(e){
+  document.addEventListener(e,start,{passive:true});
+ });
+ function upd(){target=pl.size?DUCK:VOL}
+ var op=HTMLMediaElement.prototype.play;
+ HTMLMediaElement.prototype.play=function(){
+  var el=this;
+  if(el!==bgm&&!el.__d){
+   el.__d=1;
+   el.addEventListener('playing',function(){pl.add(el);upd()});
+   ['ended','pause','error','emptied'].forEach(function(e){
+    el.addEventListener(e,function(){pl.delete(el);upd()});
+   });
+  }
+  return op.apply(this,arguments);
+ };
+})();
 </script>
 </body>
 </html>
