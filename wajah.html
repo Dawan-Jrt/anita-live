@@ -43,7 +43,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:99px;background:var(--
 <div class="ui" id="banner"></div>
 <div class="ui" id="notice"></div>
 <div class="ui" id="teks"><span id="siapa"></span><span id="isi"></span></div>
-<div class="ui" id="ajak">Ketik join di chat untuk gabung PT. Anita Corp</div>
+<div class="ui" id="ajak">Tulis pertanyaan kakak di chat, Anita AI yang jawab</div>
 <button id="suara">Ketuk untuk menyalakan suara</button>
 <div id="demo">
   <button data-d="Rose">Rose</button><button data-d="Finger Heart">Heart</button>
@@ -272,7 +272,7 @@ if(new URLSearchParams(location.search).has('demo')){
   $('demo').style.display='flex';
   $('demo').onclick=e=>{
     const d=e.target.dataset.d;if(!d)return;
-    if(d==='bicara'){palsu=performance.now()+3000;$('isi').textContent='Halo kak, selamat datang di Anita Corp!'}
+    if(d==='bicara'){palsu=performance.now()+3000;$('isi').textContent='Halo kak, selamat datang di live Anita AI!'}
     else{gift(d+' x1');$('isi').textContent='Contoh gift: '+d}
   };
 }
