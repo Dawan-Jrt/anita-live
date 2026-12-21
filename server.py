@@ -150,11 +150,11 @@ ROSE_LINES = [
 ]
 JOIN_EVERY = 15
 JOIN_LINES = [
-    "selamat datang di kantor Anita Corp, semoga betah ya.",
-    "senang kamu hadir, Anita lagi buka lowongan karyawan, ayo ketik join ke perusahaan kami di chat.",
-    "makasih sudah mampir ke kantor Anita, jangan lupa ikuti Anita ya.",
-    "halo, selamat bergabung di tim Anita, silakan ngobrol di kolom chat.",
-    "wah ada pelamar baru, selamat datang dan selamat menikmati live-nya.",
+    "selamat datang di live Anita AI, semoga betah ya.",
+    "senang kamu hadir, ayo tulis pertanyaan atau ceritamu di chat.",
+    "makasih sudah mampir ke live Anita, jangan lupa ikuti Anita ya.",
+    "halo, selamat datang, silakan ngobrol dan bertanya di kolom chat.",
+    "wah ada yang baru datang, selamat menikmati live-nya.",
 ]
 _greeted = set()
 _last_join = [0.0]
@@ -176,19 +176,9 @@ async def greet_join(name):
     await enqueue(name, "join", "hadir")
 
 
-LAMAR_LINES = [
-    "lamaran kakak Anita terima! Selamat bergabung jadi karyawan baru di Anita Corp.",
-    "wah ada pelamar baru, kakak diterima! Selamat bekerja di tim Anita Corp ya.",
-    "siap, kakak resmi jadi karyawan Anita Corp. Selamat bergabung, jangan lupa ikuti Anita ya!",
-    "mantap, lamaran kakak Anita baca dan langsung diterima. Selamat datang di tim!",
-]
-
-
 async def ask_ai(user: str, kind: str, text: str) -> str:
     if kind == "join":
         return _random.choice(JOIN_LINES)
-    if kind == "chat" and re.search(r"\b(join|melamar)\b", text, re.I):
-        return _random.choice(LAMAR_LINES)
     if kind == "gift":
         print("HADIAH:", user, text)
         if "rose" in text.lower() or "mawar" in text.lower():
@@ -445,7 +435,7 @@ PLAYLIST = [
     "Sekarang giliran kakak. Lebih suka kopi atau teh? Jawab di chat ya.",
     "Ada yang tanya, boleh tanya apa saja? Boleh kak, asal sopan. Yuk, ketik pertanyaannya.",
     "Aku mau tahu, hari ini perasaan kakak gimana? Senang, capek, atau biasa saja?",
-    "Ada yang tanya, gimana caranya gabung Anita Corp? Gampang, ketik join di chat. Ini seru-seruan di live ya, bukan lowongan kerja sungguhan.",
+    "Ada yang tanya, Anita tidur nggak? Namanya juga AI kak, jadi nggak. Tapi Anita suka dengar cerita kakak, ayo cerita di chat.",
     "Tebak-tebakan ya kak. Benda apa yang makin diisi malah makin ringan? Ayo jawab di chat.",
     "Jawabannya balon yang diisi gas helium! Siapa tadi yang hampir benar?",
     "Ada yang tanya, bisa baca watak dari tanggal lahir? Bisa, buat hiburan saja ya. Coba tulis tanggal dan bulan lahir kakak.",
