@@ -46,7 +46,7 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div id="ajak">Ketik <b>melamar</b> untuk melamar kerja bareng Anita Corp</div>
+<div id="ajak">Ketik <b>join</b> untuk gabung PT. Anita Corp</div>
 <div id="tantang">Kirim <b>Mawar</b> = Anita joget! Challenge 0/5</div>
 <div id="bubble"><b id="bn"></b><span id="bt"></span></div>
 <audio id="voice" crossorigin="anonymous"></audio>
@@ -253,7 +253,7 @@ function standeeTexture() {
   g.fillText(COMPANY, 180, 300);
   g.fillStyle = "#25f4ee"; g.font = "700 24px system-ui,sans-serif"; g.fillText("OPEN RECRUITMENT", 180, 348);
   g.fillStyle = "#fe2c55"; rr(g, 60, 392, 240, 56, 28); g.fill();
-  g.fillStyle = "#ffffff"; g.font = "800 28px system-ui,sans-serif"; g.fillText("Ketik MELAMAR", 180, 421);
+  g.fillStyle = "#ffffff"; g.font = "800 28px system-ui,sans-serif"; g.fillText("Ketik JOIN", 180, 421);
   return new THREE.CanvasTexture(c);
 }
 function standee(x, z, ry) {
@@ -332,6 +332,49 @@ bookshelf(-6.9, -2.2, Math.PI / 2); bookshelf(6.9, -2.2, -Math.PI / 2);
     pic.position.set(pp[0], pp[1], -9.46); scene.add(pic);
   });
 }
+/*DINDING-SAMPING: AC dan gambar di dinding kiri dan kanan*/
+{
+  const lukis = function (jenis) {
+    const c = newCanvas(300, 220), g = c.getContext("2d");
+    const kotak = function (w, x, y, lb, t) { g.fillStyle = w; g.fillRect(x, y, lb, t); };
+    const bulat = function (w, x, y, r) { g.fillStyle = w; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    const segi = function (w, p) { g.fillStyle = w; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[2], p[3]); g.lineTo(p[4], p[5]); g.closePath(); g.fill(); };
+    if (jenis === 0) { /* gunung */
+      kotak("#bfe0f2", 0, 0, 300, 220); bulat("#f6c453", 232, 58, 28);
+      segi("#2f7a4f", [0, 180, 105, 55, 210, 180]); segi("#1f5a3a", [100, 180, 200, 80, 300, 180]); kotak("#3f6fb5", 0, 175, 300, 45);
+    } else if (jenis === 1) { /* matahari terbenam di laut */
+      kotak("#f29a6b", 0, 0, 300, 130); bulat("#ffe08a", 150, 130, 52); kotak("#27356b", 0, 130, 300, 90);
+      [145, 165, 188].forEach(function (y, i) { kotak("#ffd98a", 118 + i * 12, y, 64 - i * 24, 6); });
+    } else if (jenis === 2) { /* abstrak */
+      kotak("#f4f1ea", 0, 0, 300, 220); kotak("#d9534f", 24, 26, 110, 100); kotak("#2e5aa8", 148, 74, 126, 122);
+      bulat("#e0b861", 205, 55, 38); kotak("#1d2130", 24, 142, 108, 14); kotak("#2e8b80", 24, 168, 80, 28);
+    } else { /* grafik pertumbuhan */
+      kotak("#ffffff", 0, 0, 300, 220); g.fillStyle = "#1d2130"; g.font = "800 28px system-ui,sans-serif"; g.textAlign = "center"; g.fillText("ANITA CORP", 150, 42);
+      [50, 80, 105, 140].forEach(function (t, i) { kotak(i === 3 ? "#e0b861" : "#3f6fb5", 40 + i * 60, 196 - t, 40, t); });
+    }
+    return new THREE.CanvasTexture(c);
+  };
+  const putih = mat(0xfafbfd), gelap = mat(0x3a4256), kayu = mat(0x5a3a24);
+  [-1, 1].forEach(function (sd) {
+    /* sumbu z lokal grup mengarah ke dalam ruangan */
+    const dinding = function (y, z) {
+      const g = new THREE.Group(); g.position.set(sd * 12.97, y, z); g.rotation.y = -sd * Math.PI / 2; scene.add(g); return g;
+    };
+    [-6.2, -0.9].forEach(function (z) { /* AC */
+      const ac = dinding(5.3, z);
+      ac.add(box(2.7, 0.82, 0.42, putih, 0, 0, 0.21), box(2.72, 0.05, 0.44, mat(0xaab4c6), 0, -0.19, 0.22));
+      ac.add(box(2.3, 0.1, 0.04, gelap, 0, -0.31, 0.43), box(2.3, 0.04, 0.16, putih, 0, -0.43, 0.38));
+      ac.add(box(0.09, 0.09, 0.02, new THREE.MeshBasicMaterial({ color: 0x35e06f }), 1.1, 0.02, 0.43));
+    });
+    const set = sd < 0 ? [0, 2, 1] : [1, 3, 0];
+    [-7.9, -2.6, 3.2].forEach(function (z, i) { /* gambar berbingkai */
+      const f = dinding(3.0, z);
+      f.add(box(2.2, 1.66, 0.08, kayu, 0, 0, 0.04));
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 1.44), new THREE.MeshBasicMaterial({ map: lukis(set[i]), fog: false }));
+      p.position.z = 0.09; f.add(p);
+    });
+  });
+}
 /* piala dan lampu meja di meja CEO */
 {
   const gold = mat(0xe0b861);
@@ -377,6 +420,28 @@ function deskAt(x, z, w) {
   scene.add(box(0.1, 0.22, 0.08, M.stand, x, 0.9, z + 0.1));
   scene.add(box(0.72, 0.44, 0.04, M.mon, x, 1.2, z + 0.1));
   scene.add(box(0.64, 0.36, 0.01, M.scr, x, 1.2, z + 0.075));
+  alatMeja(x, z);
+}
+/*ALAT-MEJA: cangkir kopi, buku catatan, dan tempat pena*/
+function silinder(r, h, m, x, y, z) {
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, LOW ? 8 : 16), m);
+  o.position.set(x, y, z); scene.add(o); return o;
+}
+let nomorMeja = 0;
+function alatMeja(x, z) {
+  const k = nomorMeja++, warna = [0xd9534f, 0x2e8b80, 0xf2f2f2, 0xe0a13c, 0x4a6fc4][k % 5];
+  const cx = x + 0.56, cz = z - 0.14, cm = mat(warna);
+  silinder(0.075, 0.15, cm, cx, 0.87, cz);
+  silinder(0.06, 0.006, mat(0x4a2c1a), cx, 0.947, cz);
+  const gagang = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.013, 6, 12), cm);
+  gagang.position.set(cx + 0.085, 0.875, cz); scene.add(gagang);
+  const px = x + 0.62, pz = z + 0.2;
+  silinder(0.06, 0.13, mat(0x2a2e3a), px, 0.86, pz);
+  [[-0.025, 0x2e5aa8, 0.16], [0.02, 0xc0392b, -0.14], [0, 0xf1c40f, 0.03]].forEach(function (p) {
+    const pena = box(0.018, 0.17, 0.018, mat(p[1]), px + p[0], 0.96, pz); pena.rotation.z = p[2]; scene.add(pena);
+  });
+  const buku = box(0.24, 0.025, 0.3, mat(k % 2 ? 0x3f6fb5 : 0x7a3b4a), x + 0.34, 0.808, z - 0.19);
+  buku.rotation.y = k % 2 ? 0.2 : -0.16; scene.add(buku);
 }
 const slots = [], npcSpots = [];
 function seat(x, z) {
@@ -1116,7 +1181,7 @@ function startTalk(m) {
   cur = { user: m.user }; speaking = true; story = m.comment === "menyapa" && !m.soft;
   clearTimeout(hideTm);
   const isGift = m.comment === "kirim hadiah", isJoin = m.comment === "bergabung ke live";
-  const isLamar = m.comment !== "menyapa" && /melamar/i.test(String(m.comment || "")) && String(m.user).trim().toLowerCase() !== "anita";
+  const isLamar = m.comment !== "menyapa" && /melamar|\bjoin\b/i.test(String(m.comment || "")) && String(m.user).trim().toLowerCase() !== "anita";
   if (isLamar) lamarHire(m.user);
   else if (m.comment !== "menyapa" && String(m.user).trim().toLowerCase() !== "anita") ensureViewer(m.user);
   if (isGift) {
@@ -1185,7 +1250,7 @@ function start() {
     let n = 0;
     const fake = () => {
       const kind = n % 3, name = names[n % names.length];
-      q.push({ user: name, comment: kind === 0 ? "bergabung ke live" : (kind === 2 ? "kirim hadiah" : (kind === 1 && n % 2 === 0 ? "melamar" : "halo anita")), text: lines[n % lines.length], audio: null, gift: kind === 2 ? "Rose" : "" });
+      q.push({ user: name, comment: kind === 0 ? "bergabung ke live" : (kind === 2 ? "kirim hadiah" : (kind === 1 && n % 2 === 0 ? "join" : "halo anita")), text: lines[n % lines.length], audio: null, gift: kind === 2 ? "Rose" : "" });
       n++; playNext();
     };
     fake(); setInterval(fake, 4500);
