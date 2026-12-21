@@ -388,12 +388,17 @@ app.mount("/musik", StaticFiles(directory=str(__import__("pathlib").Path(__file_
 
 @app.get("/")
 async def index():
-    return FileResponse(BASE / "overlay.html")
+    return FileResponse(BASE / "wajah.html")
 
 
 @app.get("/wajah")
 async def wajah():
     return FileResponse(BASE / "wajah.html")
+
+
+@app.get("/kantor")
+async def kantor():
+    return FileResponse(BASE / "overlay.html")
 
 
 @app.get("/test-gift")
