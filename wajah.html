@@ -26,6 +26,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:99px;background:var(--
 #suara{position:fixed;left:50%;bottom:18vh;transform:translateX(-50%);z-index:3;white-space:nowrap}
 #demo{position:fixed;left:2vw;bottom:32vh;display:none;flex-direction:column;gap:6px;z-index:3}
 #demo button{padding:6px 12px;font-size:13px}
+@media (orientation:landscape){#teks,#ajak,#notice{left:4vw;right:25vw}#teks{font-size:clamp(15px,3vw,24px)}}
 </style>
 </head>
 <body>
@@ -90,7 +91,19 @@ const MINT='#9ff5e0',GOLD='#ffb347',PINK='#ff6f9f';
 /* ---- suara dan mulut ---- */
 let ac,an,buf,mulut=0,palsu=0;
 const audio=new Audio(), antre=[];let main=false;
+const akar=document.documentElement, mintaPenuh=akar.requestFullscreen||akar.webkitRequestFullscreen;
+function penuh(){
+  if(!mintaPenuh||document.fullscreenElement||document.webkitFullscreenElement)return;
+  const p=mintaPenuh.call(akar);if(p)p.catch(()=>{});
+}
+/* otomatis saat HP diputar ke horizontal; kalau ditolak browser, satu ketukan di layar cukup */
+const datar=matchMedia('(orientation:landscape)');
+function diputar(){if(datar.matches)penuh()}
+if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',diputar);
+else addEventListener('orientationchange',()=>setTimeout(diputar,300));
+document.addEventListener('click',diputar);
 $('suara').onclick=()=>{
+  penuh();
   ac=new (window.AudioContext||window.webkitAudioContext)();
   an=ac.createAnalyser();an.fftSize=256;buf=new Uint8Array(an.fftSize);
   ac.createMediaElementSource(audio).connect(an);an.connect(ac.destination);
