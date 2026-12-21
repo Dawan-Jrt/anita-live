@@ -38,6 +38,10 @@
     #bn{font-size:11px;margin-bottom:0}
     #bt{font-size:13px;line-height:1.3}
   }
+  @media (orientation:landscape){
+    #ajak{left:2%;top:2%;transform:none;max-width:34%;white-space:normal;text-align:left;line-height:1.25;border-radius:14px}
+    #tantang{left:auto;right:2%;top:2%;transform:none;max-width:34%;white-space:normal;line-height:1.25;border-radius:14px}
+  }
 </style>
 </head>
 <body>
@@ -56,6 +60,8 @@ const $ = id => document.getElementById(id);
 const P = new URLSearchParams(location.search);
 const DEMO = P.get("demo") === "1";
 const LOW = P.get("q") === "low";
+const HD = P.get("hd") !== "0";
+const FS = HD ? 256 : 128;
 if (P.get("teks") === "0") document.body.classList.add("notext");
 
 const gate = $("gate"), audio = $("voice"), bub = $("bubble"), bn = $("bn"), bt = $("bt");
@@ -93,9 +99,10 @@ function newCanvas(w, h) { const c = document.createElement("canvas"); c.width =
 /* ================= renderer, kamera ================= */
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: false });
+  renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: HD && !LOW });
 } catch (e) { gate.textContent = "Browser ini tidak mendukung 3D (WebGL)."; return; }
-renderer.setPixelRatio(LOW ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
+renderer.setPixelRatio(LOW ? 1 : Math.min(window.devicePixelRatio || 1, HD ? 1.75 : 1.25));
+if (HD && !LOW) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xdfe6f1);
 scene.fog = new THREE.Fog(0xdfe6f1, 26, 80);
@@ -109,6 +116,15 @@ window.addEventListener("resize", resize); resize();
 
 scene.add(new THREE.AmbientLight(0xffffff, 0.66));
 const sunLight = new THREE.DirectionalLight(0xfff3e0, 0.5); sunLight.position.set(4, 12, 8); scene.add(sunLight);
+if (HD) {
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xaab4c8, 0.22));
+  const rim = new THREE.DirectionalLight(0xdfe8ff, 0.18); rim.position.set(-5, 6, 10); scene.add(rim);
+  if (!LOW) {
+    sunLight.castShadow = true; sunLight.shadow.mapSize.set(1024, 1024);
+    const sc = sunLight.shadow.camera; sc.left = -11; sc.right = 11; sc.top = 11; sc.bottom = -11; sc.near = 1; sc.far = 40;
+    sunLight.shadow.bias = -0.0006; sunLight.shadow.normalBias = 0.02;
+  }
+}
 
 /* ================= dunia: KANTOR-CEO ================= */
 const M = {
@@ -125,11 +141,11 @@ const floorTex = (function () {
   return tx;
 })();
 const officeFloor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ map: floorTex }));
-officeFloor.rotation.x = -Math.PI / 2; officeFloor.position.set(0, 0, 5); scene.add(officeFloor);
+officeFloor.rotation.x = -Math.PI / 2; officeFloor.position.set(0, 0, 5); scene.add(officeFloor); officeFloor.receiveShadow = HD && !LOW;
 const rug = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 6.6), mat(0x2d3d66));
-rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.03, 2.9); scene.add(rug);
+rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.03, 2.9); scene.add(rug); rug.receiveShadow = HD && !LOW;
 const rug2 = new THREE.Mesh(new THREE.PlaneGeometry(10.1, 5.9), mat(0x364978));
-rug2.rotation.x = -Math.PI / 2; rug2.position.set(0, 0.06, 2.9); scene.add(rug2);
+rug2.rotation.x = -Math.PI / 2; rug2.position.set(0, 0.06, 2.9); scene.add(rug2); rug2.receiveShadow = HD && !LOW;
 
 const backWall = new THREE.Mesh(new THREE.PlaneGeometry(70, 18), mat(0xeef2f8));
 backWall.position.set(0, 9, -9.6); scene.add(backWall);
@@ -394,7 +410,7 @@ BENCH_Z.forEach(function (z) {
 
 /* ================= karakter balok ================= */
 function drawAnitaFace(c, open, blink) {
-  const g = c.getContext("2d");
+  const g = c.getContext("2d"); g.setTransform(c.width / 128, 0, 0, c.width / 128, 0, 0);
   g.fillStyle = "#f4d1b3"; g.fillRect(0, 0, 128, 128);
   g.fillStyle = "#1c1316";
   g.beginPath(); g.moveTo(0, 0); g.lineTo(128, 0); g.lineTo(128, 40);
@@ -427,7 +443,7 @@ function drawAnitaFace(c, open, blink) {
   }
 }
 function drawViewerFace(c, skin, hairCol, bald) {
-  const g = c.getContext("2d");
+  const g = c.getContext("2d"); g.setTransform(c.width / 128, 0, 0, c.width / 128, 0, 0);
   g.fillStyle = skin; g.fillRect(0, 0, 128, 128);
   if (!bald) { g.fillStyle = hairCol; g.fillRect(0, 0, 128, 28); }
   g.fillStyle = "#1d1d22"; g.fillRect(36, 58, 11, 15); g.fillRect(81, 58, 11, 15);
@@ -451,7 +467,7 @@ function shirtTexture() {
   return new THREE.CanvasTexture(c);
 }
 function tagTexture(text, col) {
-  const c = newCanvas(256, 64), g = c.getContext("2d");
+  const S = HD ? 2 : 1, c = newCanvas(256 * S, 64 * S), g = c.getContext("2d"); g.scale(S, S);
   g.font = "bold 30px system-ui,sans-serif";
   const w = Math.min(244, g.measureText(text).width + 36);
   g.fillStyle = "rgba(10,14,30,.74)"; rr(g, 128 - w / 2, 8, w, 48, 22); g.fill();
@@ -463,7 +479,7 @@ function makeTag(text, col, y) {
   s.scale.set(2.2, 0.55, 1); s.position.y = y; s.renderOrder = 10; return s;
 }
 
-function makeChar(o) {
+function makeCharClassic(o) {
   const root = new THREE.Group(), body = new THREE.Group();
   root.add(body); body.scale.setScalar(0.9);
   const skinM = mat(o.skin), pantsM = mat(o.pants), shirtM = mat(o.shirt);
@@ -505,6 +521,90 @@ function makeChar(o) {
     s: { al: 0, ar: 0, ll: 0, lr: 0, y: 0 } };
 }
 function approach(cur, tgt, dt, k) { return cur + (tgt - cur) * Math.min(1, dt * k); }
+
+/* ===== karakter HD: bentuk membulat, bahan mengkilap halus, sepatu, bayangan ===== */
+const GEO = {};
+function rgeo(w, h, d, r) {
+  r = Math.min(r, Math.min(w, h, d) * 0.46);
+  const key = [w, h, d, r].join("_");
+  if (GEO[key]) return GEO[key];
+  const k = LOW ? 1.6 : 2.6, sg = v => clamp(Math.round(v / (r / k)), 2, 14);
+  const g = new THREE.BoxGeometry(w, h, d, sg(w), sg(h), sg(d));
+  const pos = g.attributes.position, nor = g.attributes.normal;
+  const hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r, v = new THREE.Vector3(), inn = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    inn.set(clamp(v.x, -hx, hx), clamp(v.y, -hy, hy), clamp(v.z, -hz, hz));
+    v.sub(inn);
+    if (v.lengthSq() > 1e-10) {
+      v.normalize();
+      nor.setXYZ(i, v.x, v.y, v.z);
+      pos.setXYZ(i, inn.x + v.x * r, inn.y + v.y * r, inn.z + v.z * r);
+    }
+  }
+  pos.needsUpdate = true; nor.needsUpdate = true;
+  GEO[key] = g; return g;
+}
+function cmat(c, sh) { return new THREE.MeshPhongMaterial({ color: c, shininess: sh || 14, specular: 0x1c1c1c }); }
+function rb(w, h, d, m, x, y, z, r) {
+  const o = new THREE.Mesh(rgeo(w, h, d, r == null ? 0.1 : r), m);
+  o.position.set(x || 0, y || 0, z || 0); return o;
+}
+function rlimb(w, h, d, m, x, y) {
+  const g = new THREE.Group(); g.position.set(x, y, 0);
+  g.add(rb(w, h, d, m, 0, -h / 2, 0, Math.min(w, d) * 0.46)); return g;
+}
+function ball(rad, m, x, y, z) {
+  const o = new THREE.Mesh(new THREE.SphereGeometry(rad, LOW ? 10 : 18, LOW ? 8 : 14), m);
+  o.position.set(x, y, z); return o;
+}
+function makeCharHD(o) {
+  const root = new THREE.Group(), body = new THREE.Group();
+  root.add(body); body.scale.setScalar(0.9);
+  const skinM = cmat(o.skin, 22), pantsM = cmat(o.pants, 10), shirtM = cmat(o.shirt, 12), shoeM = cmat(0x14161d, 36);
+  const legL = rlimb(0.34, 0.8, 0.36, pantsM, -0.18, 0.8), legR = rlimb(0.34, 0.8, 0.36, pantsM, 0.18, 0.8);
+  legL.add(rb(0.38, 0.17, 0.5, shoeM, 0, -0.715, 0.07, 0.08)); legR.add(rb(0.38, 0.17, 0.5, shoeM, 0, -0.715, 0.07, 0.08));
+  let torsoMats = shirtM;
+  if (o.shirtTex) {
+    o.shirtTex.anisotropy = 4;
+    const front = new THREE.MeshLambertMaterial({ map: o.shirtTex, emissive: 0xffffff, emissiveMap: o.shirtTex, emissiveIntensity: 0.4 });
+    torsoMats = [shirtM, shirtM, shirtM, shirtM, front, shirtM];
+  }
+  const torso = new THREE.Mesh(rgeo(0.8, 0.95, 0.42, 0.17), torsoMats);
+  torso.position.set(0, 1.275, 0);
+  const armL = rlimb(0.3, 0.9, 0.34, skinM, -0.56, 1.72), armR = rlimb(0.3, 0.9, 0.34, skinM, 0.56, 1.72);
+  armL.add(rb(0.33, 0.45, 0.37, shirtM, 0, -0.225, 0, 0.15)); armR.add(rb(0.33, 0.45, 0.37, shirtM, 0, -0.225, 0, 0.15));
+  const headG = new THREE.Group(); headG.position.y = 1.75;
+  if (o.faceTex) o.faceTex.anisotropy = 4;
+  const faceMat = new THREE.MeshLambertMaterial({ map: o.faceTex, emissive: 0xffffff, emissiveMap: o.faceTex, emissiveIntensity: 0.4 });
+  const head = new THREE.Mesh(rgeo(0.64, 0.64, 0.64, 0.17), [skinM, skinM, skinM, skinM, faceMat, skinM]);
+  head.position.y = 0.32; headG.add(head);
+  const hairM = cmat(o.hairCol, 40);
+  if (o.style === "anita") {
+    headG.add(rb(0.72, 0.14, 0.72, hairM, 0, 0.69, 0, 0.07), rb(0.72, 0.7, 0.12, hairM, 0, 0.34, -0.34, 0.06),
+      rb(0.1, 0.62, 0.6, hairM, -0.35, 0.36, -0.04, 0.045), rb(0.1, 0.62, 0.6, hairM, 0.35, 0.36, -0.04, 0.045),
+      rb(0.62, 0.95, 0.12, hairM, 0, -0.1, -0.3, 0.05), ball(0.19, hairM, 0.2, 0.92, -0.1));
+    const wm = cmat(0xf7ecdc, 30);
+    headG.add(ball(0.045, cmat(0xe6c98a, 60), 0.38, 0.95, 0.05));
+    [[0.38, 1.02], [0.38, 0.88], [0.45, 0.95], [0.31, 0.95]].forEach(p => headG.add(ball(0.05, wm, p[0], p[1], 0.05)));
+  } else if (o.style === "hair") {
+    headG.add(rb(0.7, 0.14, 0.7, hairM, 0, 0.68, 0, 0.07), rb(0.7, 0.6, 0.1, hairM, 0, 0.36, -0.33, 0.045),
+      rb(0.08, 0.5, 0.6, hairM, -0.34, 0.4, -0.02, 0.036), rb(0.08, 0.5, 0.6, hairM, 0.34, 0.4, -0.02, 0.036));
+  } else if (o.style === "cap") {
+    const cm = cmat(o.capCol, 20);
+    headG.add(rb(0.72, 0.18, 0.72, cm, 0, 0.7, 0, 0.08), rb(0.72, 0.06, 0.34, cm, 0, 0.62, 0.45, 0.028));
+  } else if (o.style === "beanie") {
+    const cm = cmat(o.capCol, 10);
+    headG.add(rb(0.72, 0.3, 0.72, cm, 0, 0.74, 0, 0.13), ball(0.1, cm, 0, 1.0, 0));
+  }
+  body.add(legL, legR, torso, armL, armR, headG);
+  root.add(makeTag(o.label, o.labelCol, 2.75));
+  if (!LOW) root.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  return { root: root, body: body, legL: legL, legR: legR, armL: armL, armR: armR, headG: headG, torso: torso,
+    ph: (hash(String(o.label || "x")) % 628) / 100, s: { al: 0, ar: 0, ll: 0, lr: 0, y: 0 } };
+}
+function makeChar(o) { return HD ? makeCharHD(o) : makeCharClassic(o); }
+
 function pose(c, t, dt, p) {
   const sw = p.walk ? Math.sin(t * 9) * 0.75 : 0, s = c.s;
   let tl = 0, tr = 0, ll = sw, lr = -sw, y = p.walk ? Math.abs(Math.sin(t * 9)) * 0.06 : 0;
@@ -514,6 +614,18 @@ function pose(c, t, dt, p) {
   if (p.type) { tl = -1.0 + Math.sin(t * 15) * 0.08; tr = -1.0 + Math.sin(t * 12 + 1.3) * 0.08; }
   if (p.hold && !p.sit) tr = -0.9 + Math.sin(t * 1.3) * 0.04;
   if (p.talk && !p.walk && !p.sit) { tl = Math.sin(t * 2.3) * 0.3; tr = -0.6 + Math.sin(t * 3.1) * 0.4; }
+  if (p.act) {
+    const a = p.act, sit = !!p.sit;
+    if (a === "serah" || a === "terima") { tr = -1.3 + Math.sin(t * 2.4) * 0.16; if (!sit) tl = -0.15 + Math.sin(t * 1.7) * 0.08; }
+    else if (a === "baca") { tl = -1.0 + Math.sin(t * 1.2) * 0.04; tr = -1.15 + Math.sin(t * 1.1) * 0.05; }
+    else if (a === "tulis") { tl = -0.85; tr = -1.2 + Math.sin(t * 6) * 0.05; }
+    else if (a === "diskusi") { tl = -0.5 + Math.sin(t * 2.6) * 0.45; tr = -0.95 + Math.sin(t * 1.4) * 0.05; }
+    else if (a === "ngobrol") { tl = -0.35 + Math.sin(t * 2.6) * 0.35; tr = -0.5; }
+    else if (a === "ambil") { tr = -1.0 - (Math.sin(t * 1.8) * 0.5 + 0.5) * 0.7; tl = -0.2; }
+    else if (a === "stretch") { tl = tr = -2.9 + Math.sin(t * 1.5) * 0.1; }
+    else if (a === "bawa2") { tl = tr = -1.15 + Math.sin(t * 9) * 0.02; }
+    else if (a === "ambil2") { tl = tr = -0.95 - (Math.sin(t * 1.8) * 0.5 + 0.5) * 0.35; }
+  }
   if (p.wave) tr = -Math.PI * 0.9 + Math.sin(t * 10) * 0.3;
   if (p.dance) {
     const k = Math.sin(t * 7);
@@ -524,14 +636,37 @@ function pose(c, t, dt, p) {
   s.al = approach(s.al, tl, dt, 14); s.ar = approach(s.ar, tr, dt, 14);
   s.ll = approach(s.ll, ll, dt, 14); s.lr = approach(s.lr, lr, dt, 14); s.y = approach(s.y, y, dt, 14);
   c.armL.rotation.x = s.al; c.armR.rotation.x = s.ar; c.legL.rotation.x = s.ll; c.legR.rotation.x = s.lr;
+  s.az = approach(s.az || 0, (p.act === "bawa2" || p.act === "ambil2") ? 0.4 : 0, dt, 10);
+  c.armL.rotation.z = s.az; c.armR.rotation.z = -s.az;
   c.body.position.y = s.y;
   c.headG.rotation.x = p.talk ? Math.sin(t * 6) * 0.05 + (p.level || 0) * 0.06 : (p.type ? 0.28 : 0);
+  if (p.act) {
+    const a = p.act;
+    if (a === "baca") c.headG.rotation.x = 0.38 + Math.sin(t * 0.9) * 0.04;
+    else if (a === "tulis") c.headG.rotation.x = 0.42;
+    else if (a === "serah" || a === "terima") c.headG.rotation.x = 0.06 + Math.sin(t * 2.4) * 0.09;
+    else if (a === "diskusi" || a === "ngobrol") c.headG.rotation.x = Math.sin(t * 5.2) * 0.06;
+    else if (a === "stretch") c.headG.rotation.x = -0.28;
+    else if (a === "ambil" || a === "ambil2") c.headG.rotation.x = 0.3;
+  }
   c.headG.rotation.z = p.dance ? Math.sin(t * 7 + 1) * 0.15 : Math.sin(t * 0.9) * 0.03;
   c.body.rotation.z = p.dance ? Math.sin(t * 7) * 0.12 : 0;
+  if (HD && c.torso) {
+    const ph = c.ph || 0, calm = !p.walk && !p.dance;
+    const look = p.look != null ? p.look : (calm ? Math.sin(t * 0.55 + ph) * 0.18 + Math.sin(t * 0.23 + ph * 2) * 0.1 : 0);
+    s.hy = approach(s.hy || 0, look, dt, 4);
+    c.headG.rotation.y = s.hy;
+    const br = Math.sin(t * 1.9 + ph) * 0.012;
+    c.torso.scale.set(1 + br * 0.6, 1 + br, 1 + br * 0.6);
+    s.bx = approach(s.bx || 0, p.act === "stretch" ? -0.12 : (p.act === "ambil" || p.act === "ambil2") ? 0.22 : p.act === "baca" ? 0.06 : (p.walk ? 0.07 : 0), dt, 8);
+    c.body.rotation.x = s.bx;
+    c.body.rotation.y = p.dance ? Math.sin(t * 3.5) * 0.22 : (p.walk ? Math.sin(t * 9) * 0.06 : Math.sin(t * 0.7 + ph) * 0.03);
+    if (calm && !p.sit) c.body.rotation.z = Math.sin(t * 0.8 + ph) * 0.02;
+  }
 }
 
 /* Anita */
-const anitaFace = newCanvas(128, 128), anitaFaceTex = new THREE.CanvasTexture(anitaFace);
+const anitaFace = newCanvas(FS, FS), anitaFaceTex = new THREE.CanvasTexture(anitaFace);
 drawAnitaFace(anitaFace, 0, false);
 const anita = makeChar({ skin: 0xf4d1b3, pants: 0x161c2e, shirt: 0x1f2a44, shirtTex: shirtTexture(), faceTex: anitaFaceTex,
   hairCol: 0x1c1316, style: "anita", label: "CEO Anita", labelCol: "#ffd27a" });
@@ -604,23 +739,173 @@ function applicantProps(c, h) {
   }
   c.armR.add(box(0.36, 0.46, 0.06, mat(0xc9a56b), -0.05, -0.88, 0.2), box(0.28, 0.06, 0.07, mat(0xf3ead6), -0.05, -0.68, 0.2));
 }
+
+/*KARYAWAN-KEMEJA*/
+const KEMEJA = ["#f3f6fb", "#c3dcf3", "#dfe8f6", "#efe6f5", "#d9f0e2", "#f7eddc"];
+const DASI = ["#c0392b", "#2e5aa8", "#1f2a44", "#6b3fa0", "#2f7a4f", "#e0b861"];
+function kemejaTexture(col, tie) {
+  const c = newCanvas(160, 190), g = c.getContext("2d");
+  g.fillStyle = col; g.fillRect(0, 0, 160, 190);
+  g.fillStyle = "rgba(20,30,60,.07)"; g.fillRect(0, 0, 12, 190); g.fillRect(148, 0, 12, 190);
+  g.strokeStyle = "rgba(20,30,60,.38)"; g.lineWidth = 2; g.lineJoin = "round";
+  g.fillStyle = "#fbfcfe";
+  g.beginPath(); g.moveTo(48, 0); g.lineTo(80, 0); g.lineTo(80, 42); g.lineTo(50, 30); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(112, 0); g.lineTo(80, 0); g.lineTo(80, 42); g.lineTo(110, 30); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = tie;
+  g.beginPath(); g.moveTo(70, 26); g.lineTo(90, 26); g.lineTo(86, 42); g.lineTo(74, 42); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(74, 42); g.lineTo(86, 42); g.lineTo(94, 128); g.lineTo(80, 146); g.lineTo(66, 128); g.closePath(); g.fill();
+  g.strokeStyle = "rgba(20,30,60,.3)"; g.lineWidth = 2; g.beginPath(); g.moveTo(80, 146); g.lineTo(80, 190); g.stroke();
+  g.fillStyle = "#ffffff"; g.strokeStyle = "rgba(20,30,60,.4)";
+  [162, 180].forEach(function (y) { g.beginPath(); g.arc(80, y, 3.4, 0, 7); g.fill(); g.stroke(); });
+  g.strokeStyle = "rgba(20,30,60,.3)"; g.strokeRect(104, 84, 34, 30);
+  g.fillStyle = "#2e5aa8"; g.fillRect(124, 78, 3.5, 14);
+  return new THREE.CanvasTexture(c);
+}
 const npcs = [];
 function spawnNpcs() {
   npcSpots.forEach(function (s, i) {
     if (i === 2 || i === 6 || i === 10) return;
     const h = hash("pegawai" + i), skin = pick(SKINS, h, 3), hairCol = pick(HAIRS, h, 7), style = (h % 5 === 0) ? "bald" : "hair";
-    const fc = newCanvas(128, 128); drawViewerFace(fc, skin, hairCol, style !== "hair");
-    const c = makeChar({ skin: parseInt(skin.slice(1), 16), pants: pick(PANTS, h, 5), shirt: pick(SHIRTS, h, 1),
+    const fc = newCanvas(FS, FS); drawViewerFace(fc, skin, hairCol, style !== "hair");
+    const c = makeChar({ skin: parseInt(skin.slice(1), 16), pants: pick(PANTS, h, 5), shirt: parseInt(pick(KEMEJA, h, 1).slice(1), 16), shirtTex: kemejaTexture(pick(KEMEJA, h, 1), pick(DASI, h, 13)),
       faceTex: new THREE.CanvasTexture(fc), hairCol: parseInt(hairCol.slice(1), 16), style: style, capCol: 0, label: "x", labelCol: "#ffffff" });
     c.root.remove(c.root.children[c.root.children.length - 1]);
     c.root.position.set(s.x, 0, s.z); c.root.rotation.y = -s.x * 0.04; scene.add(c.root);
-    npcs.push({ c: c, off: i * 1.7 });
+    const stk = [], SC = [0xfafafa, 0xe9c46a, 0xf1f4f9, 0xbcd7f0];
+    for (let j = 0; j < 4; j++) {
+      const m = box(0.34, 0.06, 0.44, mat(SC[j]), s.x - 0.58, 0.825 + j * 0.062, s.z + 0.95);
+      m.rotation.y = (j % 2 ? 0.09 : -0.07); scene.add(m); stk.push(m);
+    }
+    const nn = { c: c, off: i * 1.7, i: i, act: null, look: null, nextAct: 3 + (i * 2.9) % 13, stk: stk, level: 1 + (h % 3), sx: s.x, sz: s.z, busy: false };
+    setDeskLevel(nn); npcs.push(nn);
   });
 }
 spawnNpcs();
+
+/*KARYAWAN-BERKAS*/
+const NPC_ACTS = ["baca", "tulis", "ngobrol", "stretch", "baca", "tulis"];
+const walkers = [];
+function makeWalker(k, route, speed, startIdx, delay) {
+  const h = hash("walker" + k), skin = pick(SKINS, h, 3), hairCol = pick(HAIRS, h, 7);
+  const fc = newCanvas(FS, FS); drawViewerFace(fc, skin, hairCol, false);
+  const kc = KEMEJA[(k * 2 + 1) % KEMEJA.length], tc = DASI[(k * 3 + 2) % DASI.length];
+  const c = makeChar({ skin: parseInt(skin.slice(1), 16), pants: k % 2 ? 0x232a3d : 0x2d2f3a, shirt: parseInt(kc.slice(1), 16), shirtTex: kemejaTexture(kc, tc),
+    faceTex: new THREE.CanvasTexture(fc), hairCol: parseInt(hairCol.slice(1), 16), style: "hair", capCol: 0, label: "w" + k, labelCol: "#ffffff" });
+  c.root.remove(c.root.children[c.root.children.length - 1]);
+  const kind = k % 3, pap = mat(0xfafafa);
+  if (kind === 0) c.armR.add(box(0.34, 0.44, 0.07, mat(0xe9c46a), -0.02, -0.84, 0.2), box(0.28, 0.36, 0.05, pap, -0.02, -0.80, 0.26));
+  else if (kind === 1) c.armR.add(box(0.36, 0.46, 0.1, mat(0x3f6fb5), -0.02, -0.84, 0.2), box(0.28, 0.34, 0.05, pap, -0.02, -0.80, 0.27), box(0.1, 0.05, 0.02, mat(0xe0b861), -0.02, -0.62, 0.3));
+  else c.armR.add(box(0.32, 0.42, 0.04, mat(0x1d2130), -0.02, -0.84, 0.2), box(0.27, 0.35, 0.02, new THREE.MeshBasicMaterial({ color: 0x9fd8ff }), -0.02, -0.84, 0.23));
+  const st = route[startIdx];
+  scene.add(c.root);
+  walkers.push({ c: c, route: route, i: (startIdx + 1) % route.length, x: st.x, z: st.z, rot: 0, wait: delay || 0, faceTo: null, speed: speed, off: k * 2.3 });
+}
+function updateWalkers(dt, t) {
+  walkers.forEach(function (w) {
+    let moving = false;
+    if (groupDance > 0) { /* joget massal: berhenti berjalan */ }
+    else if (w.wait > 0) {
+      w.wait -= dt;
+      if (w.faceTo != null) w.rot = lerpAngle(w.rot, w.faceTo, Math.min(1, dt * 6));
+    } else {
+      const tg = w.route[w.i], dx = tg.x - w.x, dz = tg.z - w.z, d = Math.hypot(dx, dz);
+      if (d < 0.06) {
+        w.wait = tg.wait || 0; w.faceTo = tg.face == null ? null : tg.face; w.act = tg.act || null; w.i = (w.i + 1) % w.route.length;
+        if (tg.to != null) { const nn = npcs.find(function (x) { return x.i === tg.to; }); if (nn) { nn.act = "terima"; nn.look = 0; nn.nextAct = t + (tg.wait || 2); } }
+      }
+      else {
+        const stp = Math.min(d, w.speed * dt);
+        w.x += dx / d * stp; w.z += dz / d * stp;
+        w.rot = lerpAngle(w.rot, Math.atan2(dx, dz), Math.min(1, dt * 8)); moving = true;
+      }
+    }
+    w.c.root.position.set(w.x, 0, w.z); w.c.root.rotation.y = w.rot;
+    pose(w.c, t + w.off, dt, { walk: moving, hold: groupDance <= 0, dance: groupDance > 0, act: (!moving && w.wait > 0 && groupDance <= 0) ? w.act : null });
+  });
+}
+(function () {
+  const PI = Math.PI;
+})();
+/*GILIRAN-BERKAS*/
+function setDeskLevel(n) { n.stk.forEach(function (m, j) { m.visible = j < n.level; }); }
+const CYCLE_PAUSE = P.get("jeda") ? Math.max(5, +P.get("jeda")) : 5 * 60;
+const TURN_ORDER = [1, 4, 3, 7, 0, 8, 5];
+const EXIT = {
+  0: [[-3.6, -3.0], [-2.4, -3.0], [-2.4, -1.0]],
+  1: [[-1.2, -3.0], [-2.4, -3.0], [-2.4, -1.0]],
+  3: [[3.6, -3.0], [2.4, -3.0], [2.4, -1.0]],
+  4: [[-4.8, -5.3], [-3.6, -5.3], [-3.6, -3.6], [-2.4, -3.6], [-2.4, -1.0]],
+  5: [[-2.4, -5.3], [-3.6, -5.3], [-3.6, -3.6], [-2.4, -3.6], [-2.4, -1.0]],
+  7: [[2.4, -5.3], [1.2, -5.3], [1.2, -3.6], [2.4, -3.6], [2.4, -1.0]],
+  8: [[4.8, -5.3], [3.6, -5.3], [3.6, -3.6], [2.4, -3.6], [2.4, -1.0]]
+};
+function makeTray(x) {
+  scene.add(box(0.36, 0.03, 0.46, mat(0x2a2e3a), x, 0.88, -0.05));
+  const st = new THREE.Group();
+  st.add(box(0.31, 0.1, 0.41, mat(0xfafafa), x, 0.945, -0.05), box(0.33, 0.035, 0.43, mat(0xe9c46a), x, 1.012, -0.05), box(0.29, 0.05, 0.39, mat(0xbcd7f0), x, 1.055, -0.05));
+  scene.add(st); return st;
+}
+const trays = { L: makeTray(-1.6), R: makeTray(1.6) };
+const turn = { n: null, steps: [], k: 0, arrived: false, wait: 0, x: 0, z: 0, rot: 0, carrying: false, idx: 0, nextAt: 15, refillAt: 0, tray: null };
+function makeCarry(col) {
+  const g = new THREE.Group();
+  g.add(box(0.42, 0.14, 0.56, mat(0xfafafa), 0, 0, 0), box(0.44, 0.04, 0.58, mat(col), 0, 0.09, 0), box(0.4, 0.05, 0.52, mat(0xbcd7f0), 0, 0.14, 0.01));
+  g.position.set(0, 1.35, 0.8); g.visible = false; return g;
+}
+function startTurn(t) {
+  const id = TURN_ORDER[turn.idx % TURN_ORDER.length]; turn.idx++;
+  const n = npcs.find(function (x) { return x.i === id; });
+  if (!n || !EXIT[id]) { turn.nextAt = t + 5; return; }
+  const ex = EXIT[id], left = n.sx < 0, steps = [];
+  const PK = left ? { x: -2.25, z: -0.05, f: Math.PI / 2 } : { x: 2.25, z: -0.05, f: -Math.PI / 2 };
+  for (let j = 1; j < ex.length; j++) steps.push({ x: ex[j][0], z: ex[j][1] });
+  steps.push({ x: PK.x, z: PK.z, wait: 1.8, face: PK.f, act: "ambil2", done: "pick" });
+  for (let j = ex.length - 2; j >= 1; j--) steps.push({ x: ex[j][0], z: ex[j][1] });
+  steps.push({ x: n.sx, z: n.sz + 0.2, wait: 1.8, face: 0, act: "ambil2", on: "place" });
+  steps.push({ x: n.sx, z: n.sz, sit: true });
+  if (!n.c.carry) { n.c.carry = makeCarry(DASI.length ? parseInt(DASI[id % DASI.length].slice(1), 16) : 0x2e5aa8); n.c.body.add(n.c.carry); }
+  turn.n = n; turn.steps = steps; turn.k = 0; turn.arrived = false; turn.wait = 0; turn.carrying = false;
+  turn.x = n.sx; turn.z = n.sz; turn.rot = n.c.root.rotation.y; turn.tray = left ? trays.L : trays.R;
+  n.busy = true; n.act = null; n.look = null;
+}
+function updateTurns(dt, t) {
+  if (turn.refillAt && t > turn.refillAt) { if (turn.tray) turn.tray.visible = true; turn.refillAt = 0; }
+  if (!turn.n) { if (t >= turn.nextAt && groupDance <= 0) startTurn(t); return; }
+  const n = turn.n, c = n.c;
+  if (groupDance > 0) { pose(c, t + n.off, dt, { dance: true }); return; }
+  const s = turn.steps[turn.k], dx = s.x - turn.x, dz = s.z - turn.z, d = Math.hypot(dx, dz);
+  let moving = false, act = null;
+  if (d > 0.06 && !turn.arrived) {
+    const stp = Math.min(d, (turn.carrying ? 1.15 : 1.35) * dt);
+    turn.x += dx / d * stp; turn.z += dz / d * stp;
+    turn.rot = lerpAngle(turn.rot, Math.atan2(dx, dz), Math.min(1, dt * 8));
+    moving = true; if (turn.carrying) act = "bawa2";
+  } else {
+    if (!turn.arrived) {
+      turn.arrived = true; turn.wait = s.wait || 0;
+      if (s.on === "place") { turn.carrying = false; c.carry.visible = false; n.level = n.level >= 4 ? 1 : n.level + 1; setDeskLevel(n); }
+    }
+    if (turn.wait > 0) {
+      turn.wait -= dt; act = s.act || null;
+      if (s.face != null) turn.rot = lerpAngle(turn.rot, s.face, Math.min(1, dt * 6));
+    }
+    if (turn.wait <= 0) {
+      if (s.done === "pick") { turn.carrying = true; c.carry.visible = true; turn.tray.visible = false; turn.refillAt = t + 8; }
+      if (s.sit) {
+        n.busy = false; n.act = null; n.look = null; n.nextAct = t + 6;
+        c.root.position.set(n.sx, 0, n.sz); c.root.rotation.y = -n.sx * 0.04;
+        turn.n = null; turn.nextAt = t + CYCLE_PAUSE; return;
+      }
+      turn.k++; turn.arrived = false;
+    }
+  }
+  c.root.position.set(turn.x, 0, turn.z); c.root.rotation.y = turn.rot;
+  pose(c, t + n.off, dt, { walk: moving, sit: false, act: act });
+}
+/*AKHIR-GILIRAN*/
 function spawnViewer(name) {
   const h = hash(name), skin = pick(SKINS, h, 3), hairCol = pick(HAIRS, h, 7), style = pick(STYLES, h, 11);
-  const fc = newCanvas(128, 128); drawViewerFace(fc, skin, hairCol, style !== "hair");
+  const fc = newCanvas(FS, FS); drawViewerFace(fc, skin, hairCol, style !== "hair");
   const c = makeChar({ skin: parseInt(skin.slice(1), 16), pants: pick(PANTS, h, 5), shirt: pick(SHIRTS, h, 1),
     faceTex: new THREE.CanvasTexture(fc), hairCol: parseInt(hairCol.slice(1), 16), style: style,
     capCol: pick(SHIRTS, h, 9), label: shown(name), labelCol: "#ffffff" });
@@ -686,7 +971,7 @@ function lamarHire(name) {
   }
   const sx = seat ? seat.side : ((hash(name) & 1) ? 1 : -1);
   const h = hash(name + "lamar"), skin = pick(SKINS, h, 3), hairCol = pick(HAIRS, h, 7), style = (h % 5 === 0) ? "bald" : "hair";
-  const fc = newCanvas(128, 128); drawViewerFace(fc, skin, hairCol, style !== "hair");
+  const fc = newCanvas(FS, FS); drawViewerFace(fc, skin, hairCol, style !== "hair");
   const suit = pick(SUITS, h, 2);
   const c = makeChar({ skin: parseInt(skin.slice(1), 16), pants: 0x1a2036, shirt: parseInt(suit.slice(1), 16),
     shirtTex: suitTexture(suit, pick(TIES2, h, 13)), faceTex: new THREE.CanvasTexture(fc),
@@ -766,7 +1051,20 @@ function burstRose(x, z) {
 }
 function updateWorld(dt, t) {
   if (groupDance > 0) groupDance -= dt;
-  npcs.forEach(function (n) { pose(n.c, t + n.off, dt, { sit: true, type: true }); });
+  npcs.forEach(function (n) {
+    if (n.busy) return;
+    if (t > n.nextAct) {
+      if (n.act) { n.act = null; n.look = null; n.nextAct = t + 7 + Math.random() * 14; }
+      else {
+        n.act = NPC_ACTS[Math.floor(Math.random() * NPC_ACTS.length)];
+        n.look = n.act === "ngobrol" ? (Math.random() < 0.5 ? -0.75 : 0.75) : null;
+        n.nextAct = t + 3.5 + Math.random() * 3;
+      }
+    }
+    pose(n.c, t + n.off, dt, { sit: true, type: !n.act, act: n.act, look: n.look });
+  });
+  updateWalkers(dt, t);
+  updateTurns(dt, t);
   for (let i = confetti.length - 1; i >= 0; i--) {
     const c = confetti[i]; c.life -= dt; c.vy -= 6 * dt;
     c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
@@ -779,11 +1077,17 @@ function updateCamera(dt, t) {
   if (story) lastStoryT = t;
   const ct = A.dance > 0 ? 1 : ((speaking && !story) ? 1 : (t - lastStoryT < 4 ? 0.45 : 0));
   camS += (ct - camS) * Math.min(1, dt * 1.6);
-  const px = lerp(Math.sin(t * 0.25) * 0.5, A.x * 0.5, camS), py = lerp(5.4, 3.2, camS), pz = lerp(10.8, A.z + 5.4, camS);
-  const lx = lerp(0, A.x * 0.6, camS), ly = lerp(1.1, 1.5, camS) - (cam.aspect > 1 ? 1.0 : 0), lz = lerp(0, A.z * 0.7, camS);
+  const port = cam.aspect < 1;
+  const H = port ? 6.5 : 5.6, ZC = port ? 14.5 : 12.5, NEED = port ? 12.8 : 9.4, MINF = port ? 48 : 52;
+  const fovW = clamp(2 * Math.atan(NEED / 2 / (Math.hypot(H - 1, ZC) * cam.aspect)) * 180 / Math.PI, MINF, 85);
+  const sgn = Math.atan((8.3 - H) / (ZC + 9.5)), cW = sgn - Math.atan(0.93 * Math.tan(fovW * Math.PI / 360));
+  const tyW = H + ZC * Math.tan(cW);
+  const pxZ = A.x * 0.5, pyZ = 3.2, pzZ = A.z + 5.4, lxZ = A.x * 0.6, lyZ = 1.5 - (cam.aspect > 1 ? 1.0 : 0), lzZ = A.z * 0.7;
+  const px = lerp(Math.sin(t * 0.25) * 0.5, pxZ, camS), py = lerp(H, pyZ, camS), pz = lerp(ZC, pzZ, camS);
+  const lx = lerp(0, lxZ, camS), ly = lerp(tyW, lyZ, camS), lz = lerp(0, lzZ, camS);
   cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz);
-  const D = Math.hypot(px - lx, py - ly, pz - lz), need = lerp(9.4, 3.8, camS);
-  cam.fov = clamp(2 * Math.atan(need / 2 / (D * cam.aspect)) * 180 / Math.PI, 38, 80);
+  const fovZ = clamp(2 * Math.atan(3.8 / 2 / (Math.hypot(pxZ - lxZ, pyZ - lyZ, pzZ - lzZ) * cam.aspect)) * 180 / Math.PI, 38, 80);
+  cam.fov = lerp(fovW, fovZ, camS);
   cam.updateProjectionMatrix();
 }
 
