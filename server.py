@@ -432,6 +432,9 @@ PLAYLIST = [
     "Halo semuanya, aku Anita AI! Di sini kita tanya jawab ya.",
     "Jangan lupa untuk tap tap layarnya dan share juga biar makin seru.",
     "Jangan lupa juga untuk follow Anita ya kak, biar nggak ketinggalan live Anita selanjutnya.",
+    "Anita AI diprogram untuk menemani kalian ngobrol, kalau mau cerita atau curhat juga boleh. Ketik di chat yang mau diobrolin ya kak, Anita akan menjawabnya dengan sepenuh hati.",
+    "Ayo dong kak, ngobrol bareng Anita di sini. Anita bosen nih, diem mulu, nggak ada yang ngajak ngobrol.",
+    "Terima kasih ya kak, sudah mampir dan menemani Anita. Yuk ngobrol bareng, tulis di chat biar Anita nggak bosan dan kesepian.",
 ]
 
 
