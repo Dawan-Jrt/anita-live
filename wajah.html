@@ -27,6 +27,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:99px;background:var(--
 #suara{position:fixed;left:50%;bottom:18vh;transform:translateX(-50%);z-index:3;white-space:nowrap}
 #demo{position:fixed;left:2vw;bottom:32vh;display:none;flex-direction:column;gap:6px;z-index:3}
 #demo button{padding:6px 12px;font-size:13px}
+@media (orientation:landscape){#gifts{top:auto;bottom:6vh;right:3vw}#ajak{left:42%}}
 </style>
 </head>
 <body>
@@ -54,7 +55,7 @@ let W,H,S,cx,cy;
 function ukur(){
   const d=low?1:Math.min(devicePixelRatio||1,2);
   W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);
-  S=Math.min(W*.33,H*.22);cx=W*(W>H?.5:.44);cy=H*.37;
+  S=Math.min(W*.33,H*.22);cx=W*(W>H?.72:.44);cy=H*.37;
 }
 addEventListener('resize',ukur);ukur();
 
