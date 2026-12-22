@@ -277,5 +277,38 @@ if(new URLSearchParams(location.search).has('demo')){
   };
 }
 </script>
+<script>/*MUSIK-LATAR*/
+(function(){
+ if(/[?&]musik=0/.test(location.search))return;
+ var VOL=0.18,DUCK=0.05,target=VOL,started=false,pl=new Set();
+ var bgm=new Audio('/musik/lagu1.mp3');
+ bgm.loop=true;bgm.volume=0;bgm.preload='auto';
+ setInterval(function(){
+  var d=target-bgm.volume;
+  if(Math.abs(d)<0.005){bgm.volume=target;return}
+  bgm.volume=Math.max(0,Math.min(1,bgm.volume+d*0.15));
+ },100);
+ function start(){
+  if(started)return;started=true;
+  bgm.play().catch(function(){started=false});
+ }
+ ['pointerdown','touchend','click','keydown'].forEach(function(e){
+  document.addEventListener(e,start,{passive:true});
+ });
+ function upd(){target=pl.size?DUCK:VOL}
+ var op=HTMLMediaElement.prototype.play;
+ HTMLMediaElement.prototype.play=function(){
+  var el=this;
+  if(el!==bgm&&!el.__d){
+   el.__d=1;
+   el.addEventListener('playing',function(){pl.add(el);upd()});
+   ['ended','pause','error','emptied'].forEach(function(e){
+    el.addEventListener(e,function(){pl.delete(el);upd()});
+   });
+  }
+  return op.apply(this,arguments);
+ };
+})();
+</script>
 </body>
 </html>
