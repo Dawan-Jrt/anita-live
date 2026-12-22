@@ -92,6 +92,10 @@ $('suara').onclick=()=>{
   ac.createMediaElementSource(audio).connect(an);an.connect(ac.destination);
   ac.resume();$('suara').remove();putar();
 };
+document.addEventListener('click',()=>{
+  const d=document.documentElement;
+  if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().catch(()=>{});
+});
 function putar(){
   if(main||!antre.length)return;
   const m=antre.shift();main=true;tampil(m);
