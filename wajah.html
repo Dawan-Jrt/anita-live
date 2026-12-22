@@ -12,11 +12,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 .ui{position:fixed;text-shadow:0 1px 6px #000}
 #judul{top:4vh;left:4vw;font-size:clamp(17px,5vw,28px);font-weight:700}
 #top{top:10vh;left:4vw;font-size:clamp(12px,3.4vw,17px);line-height:1.7;max-width:48vw}
-#gifts{top:13vh;right:3vw;list-style:none;font-size:clamp(11px,3vw,15px);text-align:right}
-#gifts li{margin-bottom:1.4vh;line-height:1.25}
-#gifts b{display:block;color:var(--gold)}
-#gifts li.on{transform:scale(1.18);transform-origin:right;color:var(--pink)}
-#mawar{color:var(--pink)}
+#gifts{top:13vh;right:3vw;list-style:none;font-size:clamp(12px,3.3vw,16px);display:flex;flex-direction:column;align-items:flex-end;gap:1.1vh}
+#gifts li{display:flex;align-items:center;gap:.55em;padding:.3em .95em .3em .35em;border-radius:99px;background:rgba(10,8,30,.62);border:1px solid rgba(190,170,255,.2);font-weight:700;transform-origin:right center;transition:transform .25s,box-shadow .25s}
+#gifts i{font-style:normal;width:1.9em;height:1.9em;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.08);font-size:1.15em}
+#gifts span{background:linear-gradient(90deg,#d77bff,#6fd6ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+#gifts li.on{transform:scale(1.12);border-color:var(--pink);box-shadow:0 0 14px rgba(255,111,159,.6)}
+
 #notice{bottom:27vh;left:4vw;right:4vw;text-align:center;color:var(--mint);font-size:clamp(13px,3.6vw,18px)}
 #banner{top:64vh;left:4vw;right:4vw;text-align:center;font-size:clamp(20px,6.4vw,38px);font-weight:700;color:var(--gold)}
 #teks{bottom:9vh;left:5vw;right:5vw;text-align:center;font-size:clamp(15px,4.4vw,24px);line-height:1.4}
@@ -26,7 +27,6 @@ button{font:inherit;cursor:pointer;border:0;border-radius:99px;background:var(--
 #suara{position:fixed;left:50%;bottom:18vh;transform:translateX(-50%);z-index:3;white-space:nowrap}
 #demo{position:fixed;left:2vw;bottom:32vh;display:none;flex-direction:column;gap:6px;z-index:3}
 #demo button{padding:6px 12px;font-size:13px}
-@media (orientation:landscape){#teks,#ajak,#notice{left:4vw;right:25vw}#teks{font-size:clamp(15px,3vw,24px)}}
 </style>
 </head>
 <body>
@@ -34,12 +34,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:99px;background:var(--
 <div class="ui" id="judul">ANITA AI</div>
 <div class="ui" id="top"></div>
 <ul class="ui" id="gifts">
-  <li data-g="rose"><b>🌹 Rose</b>hujan mawar</li>
-  <li data-g="heart"><b>🫰 Finger Heart</b>mata hati</li>
-  <li data-g="gg"><b>🎮 GG</b>bintang berkilau</li>
-  <li data-g="donut"><b>🍩 Doughnut</b>hujan donat</li>
-  <li data-g="big"><b>👑 Gift besar</b>Anita dimahkotai</li>
-  <li id="mawar">Pesta mawar 0/5</li>
+  <li id="mawar"><i>🌹</i><span id="mawarN">Pesta mawar 0/5</span></li>
 </ul>
 <div class="ui" id="banner"></div>
 <div class="ui" id="notice"></div>
@@ -91,19 +86,7 @@ const MINT='#9ff5e0',GOLD='#ffb347',PINK='#ff6f9f';
 /* ---- suara dan mulut ---- */
 let ac,an,buf,mulut=0,palsu=0;
 const audio=new Audio(), antre=[];let main=false;
-const akar=document.documentElement, mintaPenuh=akar.requestFullscreen||akar.webkitRequestFullscreen;
-function penuh(){
-  if(!mintaPenuh||document.fullscreenElement||document.webkitFullscreenElement)return;
-  const p=mintaPenuh.call(akar);if(p)p.catch(()=>{});
-}
-/* otomatis saat HP diputar ke horizontal; kalau ditolak browser, satu ketukan di layar cukup */
-const datar=matchMedia('(orientation:landscape)');
-function diputar(){if(datar.matches)penuh()}
-if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',diputar);
-else addEventListener('orientationchange',()=>setTimeout(diputar,300));
-document.addEventListener('click',diputar);
 $('suara').onclick=()=>{
-  penuh();
   ac=new (window.AudioContext||window.webkitAudioContext)();
   an=ac.createAnalyser();an.fftSize=256;buf=new Uint8Array(an.fftSize);
   ac.createMediaElementSource(audio).connect(an);an.connect(ac.destination);
@@ -140,7 +123,7 @@ function gift(teks){
   if(jenis==='rose'){
     hujan('🌹',Math.min(60,14+n*3));mataHati=now+4000;jumlahMawar+=n;
     if(jumlahMawar>=5){jumlahMawar%=5;pesta=now+7000;hujan('🌹',50);hujan('🎉',25);banner('Pesta mawar!')}
-    $('mawar').textContent='Pesta mawar '+jumlahMawar+'/5';
+    $('mawarN').textContent='Pesta mawar '+jumlahMawar+'/5';
   }
   if(jenis==='heart'){hujan('💖',30);mataHati=now+5000}
   if(jenis==='gg')hujan('✨',40);
