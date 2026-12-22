@@ -429,20 +429,9 @@ ROUND_PAUSE = 300  # detik: jeda setelah satu putaran kalimat selesai
 STORY_AFTER_CHAT = 12
 
 PLAYLIST = [
-    "Halo semuanya, aku Anita AI! Di sini kita tanya jawab ya. Kakak bertanya di chat, aku yang jawab.",
-    "Pertanyaan pertama dari aku: kakak lagi nonton dari kota mana? Tulis di chat ya.",
-    "Ada yang tanya, Anita ini manusia atau bukan? Jawabannya, aku AI kak, tapi ngobrolnya tetap seru.",
-    "Sekarang giliran kakak. Lebih suka kopi atau teh? Jawab di chat ya.",
-    "Ada yang tanya, boleh tanya apa saja? Boleh kak, asal sopan. Yuk, ketik pertanyaannya.",
-    "Aku mau tahu, hari ini perasaan kakak gimana? Senang, capek, atau biasa saja?",
-    "Ada yang tanya, Anita tidur nggak? Namanya juga AI kak, jadi nggak. Tapi Anita suka dengar cerita kakak, ayo cerita di chat.",
-    "Tebak-tebakan ya kak. Benda apa yang makin diisi malah makin ringan? Ayo jawab di chat.",
-    "Jawabannya balon yang diisi gas helium! Siapa tadi yang hampir benar?",
-    "Ada yang tanya, bisa baca watak dari tanggal lahir? Bisa, buat hiburan saja ya. Coba tulis tanggal dan bulan lahir kakak.",
-    "Pilih satu kak, pantai atau gunung? Kasih tahu juga alasannya.",
-    "Ada yang tanya, kalau kirim mawar ada apa? Anita kasih hujan mawar di layar. Lima mawar jadi pesta mawar!",
-    "Kalau bisa liburan gratis besok, kakak mau ke mana? Tulis di chat, nanti aku komentari.",
-    "Masih ada pertanyaan buat Anita AI? Ketik saja, aku jawab satu per satu.",
+    "Halo semuanya, aku Anita AI! Di sini kita tanya jawab ya.",
+    "Jangan lupa untuk tap tap layarnya dan share juga biar makin seru.",
+    "Jangan lupa juga untuk follow Anita ya kak, biar nggak ketinggalan live Anita selanjutnya.",
 ]
 
 
